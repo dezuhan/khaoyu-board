@@ -6,7 +6,7 @@ export const DOCUMENTATION_SECTIONS = [
     id: "start",
     label: "Getting started",
     html: `
-      <p class="mn-docs-lead">Khaoyu Note is a local-first board app. Boards stay on this device: there is no server, account or
+      <p class="mn-docs-lead">Khaoyu Board is a local-first board app. Boards stay on this device: there is no server, account or
       sync layer, and no request leaves the machine.</p>
       <ul>
         <li>On first run create the local admin account, then sign in on later launches. An account is
@@ -103,7 +103,7 @@ export const DOCUMENTATION_SECTIONS = [
     id: "mcp",
     label: "MCP server",
     html: `
-      <p class="mn-docs-lead">A second binary, <code>khaoyu-note-mcp.exe</code>, exposes the boards to AI
+      <p class="mn-docs-lead">A second binary, <code>khaoyu-board-mcp.exe</code>, exposes the boards to AI
       agents over the Model Context Protocol on stdio. It opens the same SQLite database as the app in
       WAL mode, so both can run at once, and it never talks to the network.</p>
       <h3>Tools</h3>
@@ -121,16 +121,16 @@ export const DOCUMENTATION_SECTIONS = [
       <h3>Build and install</h3>
       <pre class="mn-docs-code">cd app\\src-tauri
 $env:CARGO_TARGET_DIR='C:\\temp\\mn-target'
-cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat"" && cargo build --release --bin khaoyu-note-mcp"</pre>
+cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat"" && cargo build --release --bin khaoyu-board-mcp"</pre>
       <p>The binary lands in the Cargo target folder and is copied to <code>dist/</code>. The
-      installers currently ship only the app executable, so copy <code>khaoyu-note-mcp.exe</code>
+      installers currently ship only the app executable, so copy <code>khaoyu-board-mcp.exe</code>
       beside the app or to a stable folder such as
-      <code>%LOCALAPPDATA%\\Khaoyu Note\\</code>.</p>
+      <code>%LOCALAPPDATA%\\Khaoyu Board\\</code>.</p>
       <h3>Register a client</h3>
       <pre class="mn-docs-code">{
   "mcpServers": {
-    "khaoyu-note": {
-      "command": "C:/path/to/khaoyu-note-mcp.exe"
+    "khaoyu-board": {
+      "command": "C:/path/to/khaoyu-board-mcp.exe"
     }
   }
 }</pre>
@@ -138,7 +138,7 @@ cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\
       tools, with a copyable client configuration. The repository also ships a configuration-only
       DeepSeek Harness bundle in <code>dsh-bundle-note-studio-mcp/</code>.</p>
       <h3>Database folder</h3>
-      <p>The default is <code>%APPDATA%\\com.dezuhan.khaoyunote</code>. Set
+      <p>The default is <code>%APPDATA%\\com.dezuhan.khaoyuboard</code>. Set
       <code>KHAOYU_NOTE_DB_DIR</code> to point the server at another folder for portable setups or
       isolated test runs.</p>
     `,
@@ -186,7 +186,7 @@ cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\
       <h3>Backup</h3>
       <ul>
         <li>Back up now writes a consistent SQLite snapshot plus assets to
-        <code>Documents/Khaoyu Note Backups</code>.</li>
+        <code>Documents/Khaoyu Board Backups</code>.</li>
         <li>Automatic backup can run every day, every 3, 7 or 14 days, or every month (30 days). The
         schedule runs while the app is open, and a missed interval is caught up on the next launch.</li>
         <li>A manual backup or Export ZIP resets the automatic schedule so the backup is not
@@ -218,7 +218,7 @@ cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\
     label: "Updates",
     html: `
       <p class="mn-docs-lead">The app checks the latest GitHub release of
-      <code>dezuhan/khaoyu-note</code>. It never downloads or runs an installer.</p>
+      <code>dezuhan/khaoyu-board</code>. It never downloads or runs an installer.</p>
       <h3>When it checks</h3>
       <ul>
         <li>Once at startup, then every hour while the app stays open.</li>

@@ -184,7 +184,7 @@ jobs:
 
       - name: Build MCP binary
         working-directory: app/src-tauri
-        run: cargo build --bin khaoyu-note-mcp
+        run: cargo build --bin khaoyu-board-mcp
 
       - name: MCP smoke suite
-        run: node tools/test-mcp.mjs app/src-tauri/target/debug/khaoyu-note-mcp.exe
+        run: node tools/test-mcp.mjs app/src-tauri/target/debug/khaoyu-board-mcp.exe

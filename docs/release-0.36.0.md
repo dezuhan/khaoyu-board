@@ -1,4 +1,4 @@
-# Khaoyu Note 0.36.0
+# Khaoyu Board 0.36.0
 
 A focused release for backup hygiene and service hardening on top of the 0.35.0 local-first build.
 

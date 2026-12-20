@@ -144,7 +144,7 @@ check(
 );
 check(
   "Web app declares the shared Khaoyu favicon",
-  (await page.locator('link[rel="icon"][href="./assets/khaoyu-note.svg"]').count()) === 1 &&
+  (await page.locator('link[rel="icon"][href="./assets/khaoyu-board.svg"]').count()) === 1 &&
     (await page.locator('link[rel="icon"][href="./assets/favicon-32.png"]').count()) === 1 &&
     (await page.locator('link[rel="apple-touch-icon"]').count()) === 1
 );

@@ -127,10 +127,10 @@ the same offset. On release the offsets are cleared and the committed left/top v
 geometry pass; `captureRects` runs before the clear so the settle animation still starts from what the
 user saw. Link cards open through the Rust `open_external` command, which validates the URL
 scheme and hands it to the system default handler (`xdg-open` / `open` / ShellExecuteW) instead of a
-WebView2 child window. Web links open in the browser; custom schemes such as `khaoyunote://` go to the
+WebView2 child window. Web links open in the browser; custom schemes such as `khaoyuboard://` go to the
 registered application after the first-use confirmation, and `javascript:`, `data:`, `vbscript:`,
-`blob:` and `about:` are always rejected. In the other direction Khaoyu Note registers itself as the
-handler for `khaoyunote://open?board=<id>`: the OS starts or focuses the app and the link opens the
+`blob:` and `about:` are always rejected. In the other direction Khaoyu Board registers itself as the
+handler for `khaoyuboard://open?board=<id>`: the OS starts or focuses the app and the link opens the
 local board. The plugin setup, URL contract and per-OS registration are documented in
 [deep-links.md](deep-links.md).
 
@@ -209,7 +209,7 @@ ignores only if fractional.
 
 ## Persistence
 
-Storage is SQLite (`%APPDATA%\com.dezuhan.khaoyunote\khaoyu-note.db`, WAL mode) through `rusqlite`
+Storage is SQLite (`%APPDATA%\com.dezuhan.khaoyuboard\khaoyu-board.db`, WAL mode) through `rusqlite`
 with the `bundled` feature. On first launch, data from the pre-rename app folder is copied, integrity
 checked and moved into the current folder. The document shape is unchanged on the frontend; the Rust
 layer splits a board document into rows and reassembles it, so the API stays `load_board -> JSON
@@ -237,7 +237,7 @@ Rust commands in `app/src-tauri/src/lib.rs`:
 | `save_board(id, data, baseUpdatedAt)` | parse JSON, validate the id and the unchanged `updatedAt`, write all rows in one transaction |
 | `delete_board(id)` | delete the board and its descendant boards, cards and connections |
 | `store_asset(name, base64)` | decode, write under `assets/`, record the asset row |
-| `export_board(data)` | write a timestamped JSON export into `Documents/Khaoyu Note` |
+| `export_board(data)` | write a timestamped JSON export into `Documents/Khaoyu Board` |
 | `app_data_dir` | report the data folder to the settings modal |
 
 `open_path` only accepts files inside the assets directory, the same rule `download_asset` already
@@ -353,7 +353,7 @@ rail button reorders, dropping on the canvas creates.
 ## Update check
 
 `app/web/js/update.js` compares the installed version with the latest published GitHub release of
-`dezuhan/khaoyu-note`. It exposes the pure helpers `normalizeVersion`, `compareVersions` (semver with
+`dezuhan/khaoyu-board`. It exposes the pure helpers `normalizeVersion`, `compareVersions` (semver with
 prerelease ordering), `parseRelease` and `evaluateRelease`, so the version logic is testable without a
 network. `update-ui.js` runs the check at startup and then every hour, shows the release notes in a
 modal, and listens for the `mn:check-updates` event raised by Help > Check for updates and Settings >
@@ -362,7 +362,7 @@ version lives in `mn.update.dismissed` and the last result in `mn.update.cache`.
 
 The host side is a Rust `check_update` command and the same command in `server.mjs`, so the desktop app
 and the local web host behave the same. Both call
-`GET https://api.github.com/repos/dezuhan/khaoyu-note/releases/latest` with a Khaoyu user agent, an 8
+`GET https://api.github.com/repos/dezuhan/khaoyu-board/releases/latest` with a Khaoyu user agent, an 8
 second timeout, a 1 MB response cap and the GitHub JSON media type. A 404 means no release has been
 published yet, 403 and 429 report the GitHub rate limit, and any other status is an error. The current
 version comes from a separate `app_version` command (the Cargo package version on desktop, the root
@@ -417,7 +417,7 @@ endpoints on the web host.
 ## Web host
 
 `server.mjs` serves the same `app/web` frontend on `http://127.0.0.1:1430` and opens the same
-`khaoyu-note.db` and `assets/` folder as the desktop app. It runs on Node 24 or newer because it uses
+`khaoyu-board.db` and `assets/` folder as the desktop app. It runs on Node 24 or newer because it uses
 the built-in `node:sqlite` module instead of a second database engine. Since the backup archive uses
 `fflate`, a checkout needs `npm install` once before `npm run web`.
 
@@ -452,9 +452,9 @@ leaves the machine, and there is no account layer to configure.
 
 ## MCP server
 
-`app/src-tauri/src/bin/khaoyu-note-mcp.rs` is a second binary in the same crate. It links the same
-`khaoyu_note_lib` storage layer used by the Tauri commands (`open_db_at`, `read_doc`, `write_doc`,
-`list_board_meta`, `delete_board_tree`) and opens the same `khaoyu-note.db`, so an agent edits exactly
+`app/src-tauri/src/bin/khaoyu-board-mcp.rs` is a second binary in the same crate. It links the same
+`khaoyu_board_lib` storage layer used by the Tauri commands (`open_db_at`, `read_doc`, `write_doc`,
+`list_board_meta`, `delete_board_tree`) and opens the same `khaoyu-board.db`, so an agent edits exactly
 the data the app shows. WAL mode lets the app stay open while the server reads and writes.
 
 Protocol: newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio transport). It implements
@@ -469,9 +469,9 @@ Tools: `list_boards`, `get_board`, `get_board_json`, `get_card`, `search`, `list
 `write_doc_checked` in the same transaction the app uses, so the schema, validation and stale-write
 guard stay in one place.
 
-A configuration-only DSH bundle (`dsh-bundle-note-studio-mcp/`, package `@local/note-studio-mcp`) registers the server through `@deepseek-ai/dsh-mcp-client` with `serverName: khaoyu-note`, `transport: stdio` and `failOnStartupError: true`; the binary it points to is published under `%LOCALAPPDATA%\Khaoyu Note` so `cargo clean` cannot break the connection. The app Settings > MCP pane exposes the generic `mcpServers` JSON snippet with a Copy JSON button.
+A configuration-only DSH bundle (`dsh-bundle-note-studio-mcp/`, package `@local/note-studio-mcp`) registers the server through `@deepseek-ai/dsh-mcp-client` with `serverName: khaoyu-board`, `transport: stdio` and `failOnStartupError: true`; the binary it points to is published under `%LOCALAPPDATA%\Khaoyu Board` so `cargo clean` cannot break the connection. The app Settings > MCP pane exposes the generic `mcpServers` JSON snippet with a Copy JSON button.
 
-The database directory defaults to `%APPDATA%\com.dezuhan.khaoyunote` and can be overridden with
+The database directory defaults to `%APPDATA%\com.dezuhan.khaoyuboard` and can be overridden with
 `KHAOYU_NOTE_DB_DIR` (used by `tools/test-mcp.mjs`, which spawns the binary against a temporary
 folder).
 

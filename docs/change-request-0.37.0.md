@@ -2,7 +2,7 @@
 
 - **CR id:** CR-2026-11-21-01
 - **Status:** implemented and released
-- **Scope:** Khaoyu Note desktop app, local web host, MCP server, repository tooling and documentation
+- **Scope:** Khaoyu Board desktop app, local web host, MCP server, repository tooling and documentation
 - **Versions:** 0.36.5 and 0.37.0
 - **Requested by:** maintainer
 - **Date:** 2026-11-21
@@ -80,7 +80,7 @@ a service feature.
 ### 2.6 Release build
 
 `app/src-tauri/Cargo.toml` gained `[profile.release]` with `lto = "thin"`, `codegen-units = 1` and
-`strip = "symbols"`, applied to both `khaoyu-note` and `khaoyu-note-mcp`.
+`strip = "symbols"`, applied to both `khaoyu-board` and `khaoyu-board-mcp`.
 
 ### 2.7 Post-release cleanup
 

@@ -1,6 +1,6 @@
 # Design system audit
 
-Date: 2026-11-06. Scope: Khaoyu Note web UI against the vendored Khaoyu CSS.
+Date: 2026-11-06. Scope: Khaoyu Board web UI against the vendored Khaoyu CSS.
 
 ## Method
 

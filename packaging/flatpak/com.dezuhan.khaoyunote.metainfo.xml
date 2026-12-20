@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.dezuhan.khaoyunote</id>
-  <name>Khaoyu Note</name>
+  <id>com.dezuhan.khaoyuboard</id>
+  <name>Khaoyu Board</name>
   <summary>Local-first visual notes and boards</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <description>
     <p>
-      Khaoyu Note is a local-first visual workspace with notes, boards, tables, kanban,
+      Khaoyu Board is a local-first visual workspace with notes, boards, tables, kanban,
       drawings, media and nested boards stored in SQLite.
     </p>
   </description>
-  <launchable type="desktop-id">com.dezuhan.khaoyunote.desktop</launchable>
-  <url type="homepage">https://github.com/dezuhan/khaoyu-note</url>
+  <launchable type="desktop-id">com.dezuhan.khaoyuboard.desktop</launchable>
+  <url type="homepage">https://github.com/dezuhan/khaoyu-board</url>
   <developer id="com.dezuhan">
     <name>Dezuhan Ramadhan</name>
   </developer>

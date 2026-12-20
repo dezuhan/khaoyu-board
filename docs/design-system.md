@@ -1,6 +1,6 @@
 # Design system
 
-Khaoyu Note uses one token vocabulary across the desktop app and the optional service pages.
+Khaoyu Board uses one token vocabulary across the desktop app and the optional service pages.
 
 ## Core tokens
 

@@ -1,4 +1,4 @@
-// Shared theme runtime for the Khaoyu Note desktop and web app.
+// Shared theme runtime for the Khaoyu Board desktop and web app.
 // The token vocabulary lives in ky.css; this module only resolves and persists the active skin.
 //
 // Storage keys are per origin, so the desktop webview and the local web host store their own choice.

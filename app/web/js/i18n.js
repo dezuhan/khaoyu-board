@@ -859,7 +859,7 @@ const menuText = {
 
 const pageText = {
   en: {
-    "backup.intro": "Back up the local SQLite database, assets and settings. Backups are written to Documents/Khaoyu Note Backups in the desktop and web host.",
+    "backup.intro": "Back up the local SQLite database, assets and settings. Backups are written to Documents/Khaoyu Board Backups in the desktop and web host.",
     "backup.auto": "Automatic backup", "backup.last": "Last automatic backup",
     "backup.noneYet": "No automatic backup yet", "backup.none": "No backup created in this session.",
     "backup.now": "Back up now", "backup.exportZip": "Export ZIP", "backup.openFolder": "Open folder",
@@ -880,7 +880,7 @@ const pageText = {
     "backup.exportPath": "Database exported to",
   },
   "pt-BR": {
-    "backup.intro": "Faça backup do banco SQLite local, ativos e configurações. Os backups são gravados em Documentos/Khaoyu Note Backups no desktop e no host web.",
+    "backup.intro": "Faça backup do banco SQLite local, ativos e configurações. Os backups são gravados em Documentos/Khaoyu Board Backups no desktop e no host web.",
     "backup.auto": "Backup automático", "backup.last": "Último backup automático",
     "backup.noneYet": "Ainda não há backup automático", "backup.none": "Nenhum backup criado nesta sessão.",
     "backup.now": "Fazer backup agora", "backup.exportZip": "Exportar ZIP", "backup.openFolder": "Abrir pasta",
@@ -893,7 +893,7 @@ const pageText = {
     "backup.every7": "A cada 7 dias", "backup.every14": "A cada 14 dias", "backup.monthly": "Todo mês",
   },
   id: {
-    "backup.intro": "Cadangkan database SQLite lokal, aset, dan pengaturan. Backup ditulis ke Dokumen/Khaoyu Note Backups di desktop dan web host.",
+    "backup.intro": "Cadangkan database SQLite lokal, aset, dan pengaturan. Backup ditulis ke Dokumen/Khaoyu Board Backups di desktop dan web host.",
     "backup.auto": "Cadangan otomatis", "backup.last": "Cadangan otomatis terakhir",
     "backup.noneYet": "Belum ada cadangan otomatis", "backup.none": "Belum ada cadangan dibuat dalam sesi ini.",
     "backup.now": "Cadangkan sekarang", "backup.exportZip": "Ekspor ZIP", "backup.openFolder": "Buka folder",
@@ -906,7 +906,7 @@ const pageText = {
     "backup.every7": "Setiap 7 hari", "backup.every14": "Setiap 14 hari", "backup.monthly": "Setiap bulan",
   },
   es: {
-    "backup.intro": "Copia de seguridad de la base SQLite local, recursos y ajustes. Las copias se guardan en Documentos/Khaoyu Note Backups en el escritorio y el host web.",
+    "backup.intro": "Copia de seguridad de la base SQLite local, recursos y ajustes. Las copias se guardan en Documentos/Khaoyu Board Backups en el escritorio y el host web.",
     "backup.auto": "Copia de seguridad automática", "backup.last": "Última copia automática",
     "backup.noneYet": "Aún no hay copia automática", "backup.none": "No se creó ninguna copia en esta sesión.",
     "backup.now": "Hacer copia ahora", "backup.exportZip": "Exportar ZIP", "backup.openFolder": "Abrir carpeta",
@@ -919,7 +919,7 @@ const pageText = {
     "backup.every7": "Cada 7 días", "backup.every14": "Cada 14 días", "backup.monthly": "Cada mes",
   },
   fr: {
-    "backup.intro": "Sauvegardez la base SQLite locale, les ressources et les paramètres. Les sauvegardes sont écrites dans Documents/Khaoyu Note Backups sur le bureau et l'hôte web.",
+    "backup.intro": "Sauvegardez la base SQLite locale, les ressources et les paramètres. Les sauvegardes sont écrites dans Documents/Khaoyu Board Backups sur le bureau et l'hôte web.",
     "backup.auto": "Sauvegarde automatique", "backup.last": "Dernière sauvegarde automatique",
     "backup.noneYet": "Aucune sauvegarde automatique pour l'instant", "backup.none": "Aucune sauvegarde créée dans cette session.",
     "backup.now": "Sauvegarder maintenant", "backup.exportZip": "Exporter le ZIP", "backup.openFolder": "Ouvrir le dossier",
@@ -932,7 +932,7 @@ const pageText = {
     "backup.every7": "Tous les 7 jours", "backup.every14": "Tous les 14 jours", "backup.monthly": "Chaque mois",
   },
   de: {
-    "backup.intro": "Sichern Sie die lokale SQLite-Datenbank, Assets und Einstellungen. Sicherungen werden unter Dokumente/Khaoyu Note Backups auf dem Desktop und im Webhost gespeichert.",
+    "backup.intro": "Sichern Sie die lokale SQLite-Datenbank, Assets und Einstellungen. Sicherungen werden unter Dokumente/Khaoyu Board Backups auf dem Desktop und im Webhost gespeichert.",
     "backup.auto": "Automatische Sicherung", "backup.last": "Letzte automatische Sicherung",
     "backup.noneYet": "Noch keine automatische Sicherung", "backup.none": "In dieser Sitzung wurde keine Sicherung erstellt.",
     "backup.now": "Jetzt sichern", "backup.exportZip": "ZIP exportieren", "backup.openFolder": "Ordner öffnen",
@@ -945,7 +945,7 @@ const pageText = {
     "backup.every7": "Alle 7 Tage", "backup.every14": "Alle 14 Tage", "backup.monthly": "Monatlich",
   },
   ja: {
-    "backup.intro": "ローカルのSQLiteデータベース、アセット、設定をバックアップします。バックアップはデスクトップとWebホストのドキュメント/Khaoyu Note Backupsに保存されます。",
+    "backup.intro": "ローカルのSQLiteデータベース、アセット、設定をバックアップします。バックアップはデスクトップとWebホストのドキュメント/Khaoyu Board Backupsに保存されます。",
     "backup.auto": "自動バックアップ", "backup.last": "最後の自動バックアップ",
     "backup.noneYet": "自動バックアップはまだありません", "backup.none": "このセッションではバックアップが作成されていません。",
     "backup.now": "今すぐバックアップ", "backup.exportZip": "ZIPを書き出す", "backup.openFolder": "フォルダーを開く",
@@ -958,7 +958,7 @@ const pageText = {
     "backup.every7": "7日ごと", "backup.every14": "14日ごと", "backup.monthly": "毎月",
   },
   ko: {
-    "backup.intro": "로컬 SQLite 데이터베이스, 자산, 설정을 백업합니다. 백업은 데스크톱 및 웹 호스트의 문서/Khaoyu Note Backups에 저장됩니다.",
+    "backup.intro": "로컬 SQLite 데이터베이스, 자산, 설정을 백업합니다. 백업은 데스크톱 및 웹 호스트의 문서/Khaoyu Board Backups에 저장됩니다.",
     "backup.auto": "자동 백업", "backup.last": "마지막 자동 백업",
     "backup.noneYet": "아직 자동 백업이 없습니다", "backup.none": "이 세션에서 생성된 백업이 없습니다.",
     "backup.now": "지금 백업", "backup.exportZip": "ZIP 내보내기", "backup.openFolder": "폴더 열기",
@@ -971,7 +971,7 @@ const pageText = {
     "backup.every7": "7일마다", "backup.every14": "14일마다", "backup.monthly": "매월",
   },
   "zh-CN": {
-    "backup.intro": "备份本地 SQLite 数据库、资源和设置。备份将在桌面版和 Web 主机中写入“文档/Khaoyu Note Backups”。",
+    "backup.intro": "备份本地 SQLite 数据库、资源和设置。备份将在桌面版和 Web 主机中写入“文档/Khaoyu Board Backups”。",
     "backup.auto": "自动备份", "backup.last": "上次自动备份",
     "backup.noneYet": "尚无自动备份", "backup.none": "本次会话尚未创建备份。",
     "backup.now": "立即备份", "backup.exportZip": "导出 ZIP", "backup.openFolder": "打开文件夹",
@@ -984,7 +984,7 @@ const pageText = {
     "backup.every7": "每 7 天", "backup.every14": "每 14 天", "backup.monthly": "每月",
   },
   ru: {
-    "backup.intro": "Резервное копирование локальной базы SQLite, ресурсов и настроек. Копии сохраняются в «Документы/Khaoyu Note Backups» в настольном приложении и веб-хосте.",
+    "backup.intro": "Резервное копирование локальной базы SQLite, ресурсов и настроек. Копии сохраняются в «Документы/Khaoyu Board Backups» в настольном приложении и веб-хосте.",
     "backup.auto": "Автоматическое резервное копирование", "backup.last": "Последняя автоматическая копия",
     "backup.noneYet": "Автоматических копий пока нет", "backup.none": "В этом сеансе резервная копия не создавалась.",
     "backup.now": "Создать копию", "backup.exportZip": "Экспорт ZIP", "backup.openFolder": "Открыть папку",

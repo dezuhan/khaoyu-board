@@ -21,15 +21,15 @@ const calls = [];
 let currentVersion = "0.34.0";
 let release = {
   tag_name: "v0.35.0",
-  name: "Khaoyu Note 0.35.0",
+  name: "Khaoyu Board 0.35.0",
   body: "### Added\n- Board search\n- Markdown export",
-  html_url: "https://github.com/dezuhan/khaoyu-note/releases/tag/v0.35.0",
+  html_url: "https://github.com/dezuhan/khaoyu-board/releases/tag/v0.35.0",
   published_at: "2026-11-08T10:00:00Z",
   prerelease: false,
   draft: false,
   assets: [
     {
-      name: "Khaoyu Note_0.35.0_x64-setup.exe",
+      name: "Khaoyu Board_0.35.0_x64-setup.exe",
       size: 1234,
       browser_download_url: "https://example.test/setup.exe",
     },
@@ -70,9 +70,9 @@ assert.equal(update.compareVersions("not-a-version", "0.35.0"), 0);
 const parsed = update.parseRelease(release);
 assert.equal(parsed.version, "0.35.0");
 assert.equal(parsed.tag, "v0.35.0");
-assert.equal(parsed.title, "Khaoyu Note 0.35.0");
+assert.equal(parsed.title, "Khaoyu Board 0.35.0");
 assert.equal(parsed.assets.length, 1);
-assert.equal(parsed.assets[0].name, "Khaoyu Note_0.35.0_x64-setup.exe");
+assert.equal(parsed.assets[0].name, "Khaoyu Board_0.35.0_x64-setup.exe");
 assert.equal(update.parseRelease(null), null);
 assert.equal(update.parseRelease({ name: "no tag" }), null);
 assert.equal(update.parseRelease({ tag_name: "khaoyu-v0.35.0" }).version, "0.35.0");
@@ -95,7 +95,7 @@ assert.equal(update.releaseSummary(), "Update available: v0.35.0");
 assert.ok(update.loadCachedState().checkedAt > 0);
 
 // A published release equal to or older than the installed version means no update.
-release = { ...release, tag_name: "v0.34.0", name: "Khaoyu Note 0.34.0" };
+release = { ...release, tag_name: "v0.34.0", name: "Khaoyu Board 0.34.0" };
 result = await update.checkForUpdates();
 assert.equal(result.status, "current");
 assert.equal(update.releaseSummary(), "You are on the latest version (0.34.0)");
@@ -107,7 +107,7 @@ assert.equal(result.status, "none");
 
 release = {
   tag_name: "v0.35.0",
-  name: "Khaoyu Note 0.35.0",
+  name: "Khaoyu Board 0.35.0",
   body: "",
   html_url: "https://example.test/release",
   published_at: "2026-11-08T10:00:00Z",

@@ -21,14 +21,14 @@ struct AuthState(Mutex<Option<auth::SessionUser>>);
 
 const MAX_ASSET_BYTES: u64 = 100 * 1024 * 1024;
 const CURRENT_SCHEMA_VERSION: i64 = 3;
-pub const DB_FILE: &str = "khaoyu-note.db";
-const AUTO_BACKUP_PREFIX: &str = "auto-khaoyu-note-";
+pub const DB_FILE: &str = "khaoyu-board.db";
+const AUTO_BACKUP_PREFIX: &str = "auto-khaoyu-board-";
 const AUTO_BACKUP_KEEP: usize = 7;
 // Only used to find and migrate data written by releases before the rename. These values must keep
 // matching the identifiers those releases actually wrote, or the migration becomes a no-op and an
 // upgraded install starts on an empty database.
-const LEGACY_APP_IDENTIFIER: &str = "com.dezuhan.khaoyunote";
-const LEGACY_DB_FILE: &str = "khaoyunote.db";
+const LEGACY_APP_IDENTIFIER: &str = "com.dezuhan.khaoyuboard";
+const LEGACY_DB_FILE: &str = "khaoyuboard.db";
 const BLOCKED_ASSET_EXTENSIONS: &[&str] = &[
     "exe", "msi", "bat", "cmd", "ps1", "scr", "com", "dll", "jar", "vbs", "js", "lnk",
 ];
@@ -344,7 +344,7 @@ fn validate_backup_database(path: &Path) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
     if tables < 3 {
-        return Err("That folder is not a Khaoyu Note backup".into());
+        return Err("That folder is not a Khaoyu Board backup".into());
     }
     let integrity: String = conn
         .query_row("PRAGMA integrity_check", [], |row| row.get(0))
@@ -386,7 +386,7 @@ fn restore_from(root: &Path, source: &Path) -> Result<(), String> {
         .duration_since(UNIX_EPOCH)
         .map(|value| value.as_millis())
         .unwrap_or(0);
-    let temp_db = root.join("khaoyu-note.restore.db");
+    let temp_db = root.join("khaoyu-board.restore.db");
     let temp_assets = root.join("assets.restore");
     let _ = fs::remove_file(&temp_db);
     let _ = fs::remove_dir_all(&temp_assets);
@@ -478,7 +478,7 @@ fn apply_pending_restore(root: &Path) -> Result<(), String> {
                 format!("Backup: {}\nError: {error}\n", source.display()),
             );
             let _ = fs::remove_file(&marker);
-            eprintln!("khaoyu-note: restore failed: {error}");
+            eprintln!("khaoyu-board: restore failed: {error}");
             Ok(())
         }
     }
@@ -974,11 +974,11 @@ pub fn read_doc(conn: &Connection, id: &str) -> Result<Option<String>, String> {
                         cards.push(card);
                     }
                     Err(error) => {
-                        eprintln!("khaoyu-note: skipping a corrupt card in board {id}: {error}")
+                        eprintln!("khaoyu-board: skipping a corrupt card in board {id}: {error}")
                     }
                 }
             }
-            Err(error) => eprintln!("khaoyu-note: could not read a card in board {id}: {error}"),
+            Err(error) => eprintln!("khaoyu-board: could not read a card in board {id}: {error}"),
         }
     }
 
@@ -994,7 +994,7 @@ pub fn read_doc(conn: &Connection, id: &str) -> Result<Option<String>, String> {
         match serde_json::from_str::<Value>(&text) {
             Ok(connection) => connections.push(connection),
             Err(error) => {
-                eprintln!("khaoyu-note: skipping a corrupt connection in board {id}: {error}")
+                eprintln!("khaoyu-board: skipping a corrupt connection in board {id}: {error}")
             }
         }
     }
@@ -1082,7 +1082,7 @@ fn migrate_legacy(conn: &Connection, root: &Path) -> Result<(), String> {
                 Err(error) => {
                     failed_count += 1;
                     folder_failed += 1;
-                    eprintln!("khaoyu-note: cannot read {}: {error}", path.display());
+                    eprintln!("khaoyu-board: cannot read {}: {error}", path.display());
                     continue;
                 }
             };
@@ -1092,7 +1092,7 @@ fn migrate_legacy(conn: &Connection, root: &Path) -> Result<(), String> {
                     failed_count += 1;
                     folder_failed += 1;
                     eprintln!(
-                        "khaoyu-note: invalid legacy board {}: {error}",
+                        "khaoyu-board: invalid legacy board {}: {error}",
                         path.display()
                     );
                     continue;
@@ -1103,7 +1103,7 @@ fn migrate_legacy(conn: &Connection, root: &Path) -> Result<(), String> {
                 Err(error) => {
                     failed_count += 1;
                     folder_failed += 1;
-                    eprintln!("khaoyu-note: cannot import {}: {error}", path.display());
+                    eprintln!("khaoyu-board: cannot import {}: {error}", path.display());
                 }
             }
         }
@@ -1117,7 +1117,7 @@ fn migrate_legacy(conn: &Connection, root: &Path) -> Result<(), String> {
         // Keep the folder and retry next launch. Successful boards are already upserted, so a
         // retry is idempotent, and no legacy file is hidden in a backup folder while it is broken.
         eprintln!(
-            "khaoyu-note: legacy import incomplete ({failed_count} file(s) failed); keeping {}",
+            "khaoyu-board: legacy import incomplete ({failed_count} file(s) failed); keeping {}",
             legacy.display()
         );
         return Ok(());
@@ -1226,7 +1226,7 @@ pub fn migrate_legacy_data_dir(new_root: &Path) -> Result<(), String> {
 
     if let Err(error) = fs::remove_dir_all(&legacy) {
         eprintln!(
-            "khaoyu-note: migrated the data folder but could not remove {}: {error}",
+            "khaoyu-board: migrated the data folder but could not remove {}: {error}",
             legacy.display()
         );
     }
@@ -1701,7 +1701,7 @@ fn backup_base_dir(app: &tauri::AppHandle, data_root: &Path) -> Result<PathBuf, 
         }
     }
     if let Ok(documents) = app.path().document_dir() {
-        let preferred = documents.join("Khaoyu Note Backups");
+        let preferred = documents.join("Khaoyu Board Backups");
         if fs::create_dir_all(&preferred).is_ok() {
             return Ok(preferred);
         }
@@ -1717,7 +1717,7 @@ async fn pick_backup_folder(app: tauri::AppHandle) -> Result<Option<String>, Str
     let folder = app
         .dialog()
         .file()
-        .set_title("Choose Khaoyu Note backup folder")
+        .set_title("Choose Khaoyu Board backup folder")
         .blocking_pick_folder();
     match folder {
         None => Ok(None),
@@ -1797,7 +1797,7 @@ fn prune_auto_backups(base: &Path, keep: usize) -> Result<usize, String> {
 
 #[tauri::command]
 fn backup_data(app: tauri::AppHandle) -> Result<String, String> {
-    backup_into(&app, "khaoyu-note-")
+    backup_into(&app, "khaoyu-board-")
 }
 
 #[tauri::command]
@@ -1807,7 +1807,7 @@ fn auto_backup_data(app: tauri::AppHandle) -> Result<String, String> {
     let base = backup_base_dir(&app, &root)?;
     if let Err(error) = prune_auto_backups(&base, AUTO_BACKUP_KEEP) {
         // The backup itself succeeded; pruning is best effort and must not turn it into a failure.
-        eprintln!("khaoyu-note: could not prune automatic backups: {error}");
+        eprintln!("khaoyu-board: could not prune automatic backups: {error}");
     }
     Ok(path)
 }
@@ -1834,7 +1834,7 @@ fn db_integrity(db: State<'_, AppDb>) -> Result<String, String> {
 #[tauri::command]
 fn stage_restore(app: tauri::AppHandle, backup_path: String) -> Result<(), String> {
     let source =
-        fs::canonicalize(&backup_path).map_err(|_| "That folder is not a Khaoyu Note backup")?;
+        fs::canonicalize(&backup_path).map_err(|_| "That folder is not a Khaoyu Board backup")?;
     validate_backup_database(&backup_db_path(&source)?)?;
     let marker = root_dir(&app)?.join("restore-pending.txt");
     fs::write(marker, source.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
@@ -1847,7 +1847,7 @@ fn export_board(app: tauri::AppHandle, data: String) -> Result<String, String> {
         .path()
         .document_dir()
         .map_err(|e| e.to_string())?
-        .join("Khaoyu Note");
+        .join("Khaoyu Board");
     fs::create_dir_all(&docs).map_err(|e| e.to_string())?;
     let file = unique_path(&docs, &format!("board-{}", now_ms()), Some("json"));
     fs::write(&file, data).map_err(|e| e.to_string())?;
@@ -1937,7 +1937,7 @@ fn meta_image_url(html: &str) -> Option<String> {
     None
 }
 
-const PREVIEW_USER_AGENT: &str = concat!("KhaoyuNote/", env!("CARGO_PKG_VERSION"), " link preview");
+const PREVIEW_USER_AGENT: &str = concat!("KhaoyuBoard/", env!("CARGO_PKG_VERSION"), " link preview");
 
 /// Extract a video id from a YouTube URL. The watch page often answers a scraper with a consent or
 /// bot page instead of Open Graph tags, so the thumbnail is resolved from the id directly.
@@ -2085,7 +2085,7 @@ fn app_data_dir(app: tauri::AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 fn mcp_server_path(app: tauri::AppHandle) -> Result<String, String> {
-    let binary = format!("khaoyu-note-mcp{}", std::env::consts::EXE_SUFFIX);
+    let binary = format!("khaoyu-board-mcp{}", std::env::consts::EXE_SUFFIX);
     let mut candidates = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -2226,8 +2226,8 @@ fn capture_window(app: tauri::AppHandle) -> Result<ScreenCapture, String> {
 /// only compares versions and shows the release notes.
 #[tauri::command]
 async fn check_update() -> Result<Value, String> {
-    const UPDATE_REPO: &str = "dezuhan/khaoyu-note";
-    const USER_AGENT: &str = concat!("KhaoyuNote/", env!("CARGO_PKG_VERSION"));
+    const UPDATE_REPO: &str = "dezuhan/khaoyu-board";
+    const USER_AGENT: &str = concat!("KhaoyuBoard/", env!("CARGO_PKG_VERSION"));
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
         .redirect(reqwest::redirect::Policy::limited(3))
@@ -2920,7 +2920,7 @@ fn start_oidc_listener() -> Result<u16, String> {
                         );
                         continue;
                     }
-                    let body = "<!doctype html><meta charset=utf-8><title>Khaoyu Note</title><p>Sign-in complete. You can close this window and return to Khaoyu Note.</p>";
+                    let body = "<!doctype html><meta charset=utf-8><title>Khaoyu Board</title><p>Sign-in complete. You can close this window and return to Khaoyu Board.</p>";
                     let response = format!(
                         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{}",
                         body.len(),
@@ -2980,7 +2980,7 @@ const BLOCKED_EXTERNAL_SCHEMES: &[&str] = &[
 /// Parse the scheme of a link the frontend asked to open. Bare hosts are normalised by the
 /// frontend before this command runs, so a value without a valid scheme is rejected here. Schemes
 /// that can execute or rewrite content are rejected separately; every other registered scheme
-/// (khaoyunote, vscode, mailto, file, ...) is handed to the operating system handler.
+/// (khaoyuboard, vscode, mailto, file, ...) is handed to the operating system handler.
 fn external_url_scheme(url: &str) -> Option<String> {
     let trimmed = url.trim();
     if trimmed.is_empty() || trimmed.chars().any(|character| character.is_control()) {
@@ -3099,7 +3099,7 @@ fn apply_linux_graphics_environment() {
     }
     if std::env::var("KHAOYU_DEBUG_GRAPHICS").ok().as_deref() == Some("1") {
         eprintln!(
-            "khaoyu-note: linux graphics forced_gpu={forced} dmabuf_off={dbmabuf_off}              compositing_off={compositing_off} nvidia={nvidia} wayland={}",
+            "khaoyu-board: linux graphics forced_gpu={forced} dmabuf_off={dbmabuf_off}              compositing_off={compositing_off} nvidia={nvidia} wayland={}",
             std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "no".into())
         );
     }
@@ -3196,10 +3196,10 @@ fn graphics_info(db: State<'_, AppDb>) -> Value {
     })
 }
 
-const DEEP_LINK_SCHEME: &str = "khaoyunote";
+const DEEP_LINK_SCHEME: &str = "khaoyuboard";
 const DEEP_LINK_MAX_LENGTH: usize = 2048;
 
-/// Payload sent to the webview when the OS opens a `khaoyunote://` link. Only a validated board id
+/// Payload sent to the webview when the OS opens a `khaoyuboard://` link. Only a validated board id
 /// or a human-readable error ever crosses the boundary; the raw URL is not forwarded.
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -3227,29 +3227,29 @@ fn valid_deep_link_board_id(value: &str) -> bool {
         })
 }
 
-/// Parse `khaoyunote://open?board=<id>` and reject everything else. Deep links can never start a
+/// Parse `khaoyuboard://open?board=<id>` and reject everything else. Deep links can never start a
 /// remote session, import a file or run a command; they only name a local board.
 fn parse_deep_link(raw: &str) -> DeepLinkTarget {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > DEEP_LINK_MAX_LENGTH {
-        return deep_link_error("This Khaoyu Note link is not valid.");
+        return deep_link_error("This Khaoyu Board link is not valid.");
     }
     let Ok(parsed) = url::Url::parse(trimmed) else {
-        return deep_link_error("This Khaoyu Note link is not a valid URL.");
+        return deep_link_error("This Khaoyu Board link is not a valid URL.");
     };
     if !parsed.scheme().eq_ignore_ascii_case(DEEP_LINK_SCHEME) {
-        return deep_link_error("This is not a Khaoyu Note link.");
+        return deep_link_error("This is not a Khaoyu Board link.");
     }
     if parsed.host_str() != Some("open") {
-        return deep_link_error("This Khaoyu Note link uses an unknown action.");
+        return deep_link_error("This Khaoyu Board link uses an unknown action.");
     }
     if !parsed.path().is_empty() && parsed.path() != "/" {
-        return deep_link_error("This Khaoyu Note link has an unsupported path.");
+        return deep_link_error("This Khaoyu Board link has an unsupported path.");
     }
     let mut board_id = None;
     for (key, value) in parsed.query_pairs() {
         if key != "board" || board_id.is_some() {
-            return deep_link_error("This Khaoyu Note link has unsupported parameters.");
+            return deep_link_error("This Khaoyu Board link has unsupported parameters.");
         }
         board_id = Some(value.into_owned());
     }
@@ -3258,12 +3258,12 @@ fn parse_deep_link(raw: &str) -> DeepLinkTarget {
             board_id: Some(id),
             error: None,
         },
-        Some(_) => deep_link_error("This Khaoyu Note link has an invalid board id."),
-        None => deep_link_error("This Khaoyu Note link is missing the board id."),
+        Some(_) => deep_link_error("This Khaoyu Board link has an invalid board id."),
+        None => deep_link_error("This Khaoyu Board link is missing the board id."),
     }
 }
 
-/// Return the parsed target when a command line argument names the Khaoyu Note scheme. Bare file
+/// Return the parsed target when a command line argument names the Khaoyu Board scheme. Bare file
 /// paths and other arguments are ignored so a normal launch never shows a deep-link error.
 fn deep_link_argument(argument: &str) -> Option<DeepLinkTarget> {
     let trimmed = argument.trim();
@@ -3299,7 +3299,7 @@ fn take_pending_deep_link(pending: State<'_, PendingDeepLink>) -> Option<DeepLin
 
 pub fn run() {
     tauri::Builder::default()
-        // Single instance must be registered first: a second launch (including a `khaoyunote://`
+        // Single instance must be registered first: a second launch (including a `khaoyuboard://`
         // link) focuses the running window and forwards its arguments instead of starting another app.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             let mut delivered = false;
@@ -3323,7 +3323,7 @@ pub fn run() {
             migrate_legacy_data_dir(&new_root)?;
             let root = root_dir(app.handle())?;
             if let Err(error) = apply_pending_restore(&root) {
-                eprintln!("khaoyu-note: could not process a pending restore: {error}");
+                eprintln!("khaoyu-board: could not process a pending restore: {error}");
             }
             let conn = open_db(app.handle()).expect("failed to open the local SQLite database");
             let gpu = gpu_enabled(&conn);
@@ -3338,7 +3338,7 @@ pub fn run() {
                 "main",
                 tauri::WebviewUrl::App("index.html".into()),
             )
-            .title("Khaoyu Note")
+            .title("Khaoyu Board")
             .inner_size(1440.0, 900.0)
             .min_inner_size(900.0, 600.0)
             // Keep board zoom in the web layer. Tauri's Linux page-zoom polyfill otherwise scales
@@ -3515,7 +3515,7 @@ mod tests {
     #[test]
     fn automatic_backup_retention_keeps_the_newest_and_manual_backups() {
         let root = test_root("auto-backup-retention");
-        fs::create_dir_all(root.join("khaoyu-note-1700000000001")).expect("manual backup");
+        fs::create_dir_all(root.join("khaoyu-board-1700000000001")).expect("manual backup");
         for index in 0..10u128 {
             fs::create_dir_all(root.join(format!(
                 "{AUTO_BACKUP_PREFIX}{}",
@@ -3539,7 +3539,7 @@ mod tests {
         assert!(root
             .join(format!("{AUTO_BACKUP_PREFIX}1700000000009"))
             .is_dir());
-        assert!(root.join("khaoyu-note-1700000000001").is_dir());
+        assert!(root.join("khaoyu-board-1700000000001").is_dir());
         let _ = fs::remove_dir_all(root);
     }
 
@@ -3549,7 +3549,7 @@ mod tests {
         assert_eq!(crc32(b"hello"), 0x3610_A686);
 
         let root = test_root("zip-export");
-        let source = root.join("khaoyu-note-1");
+        let source = root.join("khaoyu-board-1");
         fs::create_dir_all(source.join("assets")).expect("backup folders");
         fs::write(source.join(DB_FILE), b"database").expect("backup database");
         fs::write(source.join("assets").join("notes.txt"), b"hello").expect("backup asset");
@@ -3744,7 +3744,7 @@ mod tests {
 
         // The legacy directory and the current root must have different names, otherwise the
         // migration is a deliberate no-op when the identifiers are equal.
-        let new_root = parent.join("com.dezuhan.khaoyunote-current");
+        let new_root = parent.join("com.dezuhan.khaoyuboard-current");
         migrate_legacy_data_dir(&new_root).expect("migration");
 
         assert!(new_root.join(DB_FILE).is_file());
@@ -4033,8 +4033,8 @@ mod tests {
     #[test]
     fn external_link_schemes_are_parsed_and_validated() {
         assert_eq!(
-            external_url_scheme("khaoyunote://open?board=welcome").as_deref(),
-            Some("khaoyunote")
+            external_url_scheme("khaoyuboard://open?board=welcome").as_deref(),
+            Some("khaoyuboard")
         );
         assert_eq!(
             external_url_scheme("HTTPS://example.com/page").as_deref(),
@@ -4059,7 +4059,7 @@ mod tests {
         );
         assert!(is_blocked_external_scheme("javascript"));
         assert!(is_blocked_external_scheme("DATA"));
-        assert!(!is_blocked_external_scheme("khaoyunote"));
+        assert!(!is_blocked_external_scheme("khaoyuboard"));
         assert_eq!(external_url_scheme("bad scheme://x"), None);
         assert_eq!(external_url_scheme("1abc://x"), None);
         assert_eq!(external_url_scheme(""), None);
@@ -4067,7 +4067,7 @@ mod tests {
 
     #[test]
     fn deep_links_only_accept_a_local_board_id() {
-        let valid = parse_deep_link("khaoyunote://open?board=b_vmlspxibnvr");
+        let valid = parse_deep_link("khaoyuboard://open?board=b_vmlspxibnvr");
         assert_eq!(valid.board_id.as_deref(), Some("b_vmlspxibnvr"));
         assert!(valid.error.is_none());
 
@@ -4079,49 +4079,49 @@ mod tests {
         assert!(parse_deep_link("https://open?board=b_abc123")
             .board_id
             .is_none());
-        assert!(parse_deep_link("khaoyunote://delete?board=b_abc123")
+        assert!(parse_deep_link("khaoyuboard://delete?board=b_abc123")
             .board_id
             .is_none());
         assert!(
-            parse_deep_link("khaoyunote://open?board=b_abc123&share=token")
+            parse_deep_link("khaoyuboard://open?board=b_abc123&share=token")
                 .board_id
                 .is_none()
         );
         assert!(
-            parse_deep_link("khaoyunote://open?board=b_abc123&board=b_abc123")
+            parse_deep_link("khaoyuboard://open?board=b_abc123&board=b_abc123")
                 .board_id
                 .is_none()
         );
         assert!(
-            parse_deep_link("khaoyunote://open?board=b_abc123&server=https://evil.example")
+            parse_deep_link("khaoyuboard://open?board=b_abc123&server=https://evil.example")
                 .board_id
                 .is_none()
         );
-        assert!(parse_deep_link("khaoyunote://open?board=")
+        assert!(parse_deep_link("khaoyuboard://open?board=")
             .board_id
             .is_none());
-        assert!(parse_deep_link("khaoyunote://open?board=../../etc/passwd")
+        assert!(parse_deep_link("khaoyuboard://open?board=../../etc/passwd")
             .board_id
             .is_none());
-        assert!(parse_deep_link("khaoyunote://open/extra?board=b_abc123")
+        assert!(parse_deep_link("khaoyuboard://open/extra?board=b_abc123")
             .board_id
             .is_none());
         assert!(parse_deep_link("not a url").board_id.is_none());
         assert!(parse_deep_link("").error.is_some());
         let too_long = format!(
-            "khaoyunote://open?board={}",
+            "khaoyuboard://open?board={}",
             "a".repeat(DEEP_LINK_MAX_LENGTH)
         );
         assert!(parse_deep_link(&too_long).board_id.is_none());
 
         // Only command line arguments that name our scheme are treated as deep links.
         assert_eq!(
-            deep_link_argument("khaoyunote://open?board=b_abc123")
+            deep_link_argument("khaoyuboard://open?board=b_abc123")
                 .and_then(|target| target.board_id),
             Some("b_abc123".to_string())
         );
-        assert!(deep_link_argument("/usr/bin/khaoyu-note").is_none());
-        assert!(deep_link_argument("C:\\Program Files\\Khaoyu Note\\khaoyu-note.exe").is_none());
+        assert!(deep_link_argument("/usr/bin/khaoyu-board").is_none());
+        assert!(deep_link_argument("C:\\Program Files\\Khaoyu Board\\khaoyu-board.exe").is_none());
         assert!(deep_link_argument("--flag").is_none());
     }
 }

@@ -14,7 +14,7 @@ const cargo = fs
   .match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m)?.[1];
 const cargoLock = fs
   .readFileSync("app/src-tauri/Cargo.lock", "utf8")
-  .match(/name = "khaoyu-note"\r?\nversion = "([^"]+)"/)?.[1];
+  .match(/name = "khaoyu-board"\r?\nversion = "([^"]+)"/)?.[1];
 const appLock = JSON.parse(fs.readFileSync("app/package-lock.json", "utf8")).version;
 const rootLock = JSON.parse(fs.readFileSync("package-lock.json", "utf8")).version;
 const readme = fs.readFileSync("README.md", "utf8");
@@ -34,7 +34,7 @@ const expected = rootPkg;
 for (const [file, version] of Object.entries(versions)) {
   assert.equal(version, expected, `${file} has ${version}, expected ${expected}`);
 }
-assert.match(readme, new RegExp(`Khaoyu Note_${expected}_x64-setup\\.exe`));
-assert.match(readme, new RegExp(`Khaoyu Note_${expected}_x64_en-US\\.msi`));
-assert.match(landing, new RegExp(`Khaoyu Note ${expected} · local-first`));
+assert.match(readme, new RegExp(`Khaoyu Board_${expected}_x64-setup\\.exe`));
+assert.match(readme, new RegExp(`Khaoyu Board_${expected}_x64_en-US\\.msi`));
+assert.match(landing, new RegExp(`Khaoyu Board ${expected} · local-first`));
 console.log(`PASS  every version field reports ${expected}`);

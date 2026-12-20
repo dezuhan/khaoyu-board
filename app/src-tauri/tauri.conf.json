@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Khaoyu Note",
+  "productName": "Khaoyu Board",
   "version": "0.37.2",
-  "identifier": "com.dezuhan.khaoyunote",
+  "identifier": "com.dezuhan.khaoyuboard",
   "build": {
     "frontendDist": "../web"
   },
@@ -21,9 +21,9 @@
     "targets": ["msi", "nsis", "dmg", "deb", "appimage", "rpm"],
     "category": "Productivity",
     "shortDescription": "Local-first visual notes and boards",
-    "longDescription": "Khaoyu Note is a local-first visual workspace with notes, boards, tables, kanban, drawings, media and nested boards stored in SQLite.",
-    "publisher": "Khaoyu Note",
-    "copyright": "Copyright 2026 Khaoyu Note",
+    "longDescription": "Khaoyu Board is a local-first visual workspace with notes, boards, tables, kanban, drawings, media and nested boards stored in SQLite.",
+    "publisher": "Khaoyu Board",
+    "copyright": "Copyright 2026 Khaoyu Board",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -35,7 +35,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["khaoyunote"]
+        "schemes": ["khaoyuboard"]
       }
     }
   }

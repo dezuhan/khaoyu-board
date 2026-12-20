@@ -1,8 +1,8 @@
-app-id: com.dezuhan.khaoyunote
+app-id: com.dezuhan.khaoyuboard
 runtime: org.gnome.Platform
 runtime-version: "50"
 sdk: org.gnome.Sdk
-command: khaoyu-note
+command: khaoyu-board
 
 finish-args:
   - --share=ipc
@@ -14,29 +14,29 @@ finish-args:
   - --share=network
   - --talk-name=org.freedesktop.portal.Desktop
   - --talk-name=org.freedesktop.secrets
-  # Single-instance plugin: one running app receives khaoyunote:// links via DBus.
-  - --talk-name=org.com_dezuhan_khaoyunote.SingleInstance
-  - --own-name=org.com_dezuhan_khaoyunote.SingleInstance
+  # Single-instance plugin: one running app receives khaoyuboard:// links via DBus.
+  - --talk-name=org.com_dezuhan_khaoyuboard.SingleInstance
+  - --own-name=org.com_dezuhan_khaoyuboard.SingleInstance
 
 modules:
-  - name: khaoyu-note
+  - name: khaoyu-board
     buildsystem: simple
     build-commands:
       - mkdir -p /app/bin /app/share/applications /app/share/icons /app/share/metainfo
       - cp -a appdir/usr/bin/. /app/bin/
       - chmod +x /app/bin/*
-      - for icon in appdir/usr/share/icons/hicolor/*/apps/khaoyu-note.png; do
+      - for icon in appdir/usr/share/icons/hicolor/*/apps/khaoyu-board.png; do
           size="$(basename "$(dirname "$(dirname "$icon")")")";
-          install -Dm644 "$icon" "/app/share/icons/hicolor/${size}/apps/com.dezuhan.khaoyunote.png";
+          install -Dm644 "$icon" "/app/share/icons/hicolor/${size}/apps/com.dezuhan.khaoyuboard.png";
         done
-      - install -Dm644 "appdir/usr/share/applications/Khaoyu Note.desktop" /app/share/applications/com.dezuhan.khaoyunote.desktop
-      - sed -i 's/^Icon=.*/Icon=com.dezuhan.khaoyunote/' /app/share/applications/com.dezuhan.khaoyunote.desktop
-      - sed -i 's/^Exec=.*/Exec=khaoyu-note/' /app/share/applications/com.dezuhan.khaoyunote.desktop
-      - grep -q '^MimeType=' /app/share/applications/com.dezuhan.khaoyunote.desktop || sed -i '/^Exec=/a MimeType=x-scheme-handler/khaoyunote;' /app/share/applications/com.dezuhan.khaoyunote.desktop
-      - install -Dm644 com.dezuhan.khaoyunote.metainfo.xml /app/share/metainfo/com.dezuhan.khaoyunote.metainfo.xml
+      - install -Dm644 "appdir/usr/share/applications/Khaoyu Board.desktop" /app/share/applications/com.dezuhan.khaoyuboard.desktop
+      - sed -i 's/^Icon=.*/Icon=com.dezuhan.khaoyuboard/' /app/share/applications/com.dezuhan.khaoyuboard.desktop
+      - sed -i 's/^Exec=.*/Exec=khaoyu-board/' /app/share/applications/com.dezuhan.khaoyuboard.desktop
+      - grep -q '^MimeType=' /app/share/applications/com.dezuhan.khaoyuboard.desktop || sed -i '/^Exec=/a MimeType=x-scheme-handler/khaoyuboard;' /app/share/applications/com.dezuhan.khaoyuboard.desktop
+      - install -Dm644 com.dezuhan.khaoyuboard.metainfo.xml /app/share/metainfo/com.dezuhan.khaoyuboard.metainfo.xml
     sources:
       - type: dir
         path: appdir
         dest: appdir
       - type: file
-        path: com.dezuhan.khaoyunote.metainfo.xml
+        path: com.dezuhan.khaoyuboard.metainfo.xml

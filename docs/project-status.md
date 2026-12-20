@@ -1,4 +1,4 @@
-# Khaoyu Note project status
+# Khaoyu Board project status
 
 Snapshot date: 2026-11-07. Version at the first snapshot: 0.32.0.
 
@@ -53,7 +53,7 @@ Snapshot date: 2026-11-07. Version at the first snapshot: 0.32.0.
 | Styling | Vendored Khaoyu design-system CSS plus the app stylesheet |
 | Storage | SQLite through rusqlite 0.40.2 and bundled libsqlite3-sys 0.38.2, WAL mode |
 | Native bridge | Tauri IPC commands for boards, assets, file open/download, settings and MCP path |
-| Agent integration | `khaoyu-note-mcp`, a local stdio JSON-RPC 2.0 server with 14 tools |
+| Agent integration | `khaoyu-board-mcp`, a local stdio JSON-RPC 2.0 server with 14 tools |
 | File assets | Local assets directory with an `assets` table for original filenames |
 | Tests | Playwright UI suite, MCP smoke suite, service foundation tests and authentication tests |
 | Packaging | Windows NSIS and MSI locally; GitHub Actions matrix prepared for Linux and macOS |
@@ -79,8 +79,8 @@ Snapshot date: 2026-11-07. Version at the first snapshot: 0.32.0.
 | --- | --- |
 | Windows NSIS installer | 3.10 MiB |
 | Windows MSI installer | 5.21 MiB |
-| Portable `KhaoyuNote.exe` | 10.79 MiB |
-| `khaoyu-note-mcp.exe` | 2.38 MiB |
+| Portable `KhaoyuBoard.exe` | 10.79 MiB |
+| `khaoyu-board-mcp.exe` | 2.38 MiB |
 | Full `dist` folder | about 21 MB |
 
 ## Database and user data
@@ -192,7 +192,7 @@ Implemented after the first status snapshot:
 - Board background presets, performance mode, JSON board export/import, and recent-board commands in File.
 - Tauri content security policy enabled; the app boots with no CSP console errors.
 - 100 MB upload and native-drop limit, executable/script extension block list, and Rust-side filename validation.
-- Consistent backup through `VACUUM INTO` plus an assets copy under Documents/Khaoyu Note Backups.
+- Consistent backup through `VACUUM INTO` plus an assets copy under Documents/Khaoyu Board Backups.
 - Integrity check through `PRAGMA integrity_check`, restore staging with restart, and schema-version checks on every open.
 - Picked images larger than 1.5 MB are downscaled to at most 2000 px and encoded as WebP when that reduces size.
 - 500-card render benchmark added as `tools/test-performance.mjs`; current browser measurement is about 28 ms for 500 cards and 1,720 DOM nodes.

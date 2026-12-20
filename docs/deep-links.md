@@ -1,16 +1,16 @@
-# Deep links (`khaoyunote://`)
+# Deep links (`khaoyuboard://`)
 
 Status: implemented and merged into the `0.36.1` release branch (Rust parser, single-instance
 forwarding, webview bridge, unit and browser tests). Cross-platform artifact verification is still
 pending. This is the reverse
 direction of the link-card work in 0.36.1: link cards now hand custom schemes to the OS; this feature
-makes Khaoyu Note itself the registered handler for `khaoyunote://` so a link can open the app and a
+makes Khaoyu Board itself the registered handler for `khaoyuboard://` so a link can open the app and a
 board.
 
 ## Goal and success criteria
 
-- Installed builds register the `khaoyunote` scheme on Linux, Windows and macOS.
-- Opening `khaoyunote://open?board=<boardId>` starts the app when it is closed, or focuses the running
+- Installed builds register the `khaoyuboard` scheme on Linux, Windows and macOS.
+- Opening `khaoyuboard://open?board=<boardId>` starts the app when it is closed, or focuses the running
   window, and opens that local board.
 - Unknown actions, unknown boards and malformed URLs are ignored with a visible message; nothing is
   imported, downloaded or executed.
@@ -19,7 +19,7 @@ board.
 ## URL contract (v1)
 
 ```
-khaoyunote://open?board=<boardId>
+khaoyuboard://open?board=<boardId>
 ```
 
 - Exactly one action, `open`, and one parameter, `board`. Extra parameters are rejected.
@@ -59,7 +59,7 @@ khaoyunote://open?board=<boardId>
    ```json
    "plugins": {
      "deep-link": {
-       "desktop": { "schemes": ["khaoyunote"] }
+       "desktop": { "schemes": ["khaoyuboard"] }
      }
    }
    ```
@@ -69,7 +69,7 @@ khaoyunote://open?board=<boardId>
    `core:event:default` only if the smoke test fails.
 6. **Development builds**: under `#[cfg(debug_assertions)]`, run the plugin's `register_all` when
    `KHAOYU_DEV_DEEP_LINK=1` is set, so `cargo tauri dev` can be triggered with
-   `xdg-open 'khaoyunote://open?board=…'` without writing OS configuration on every dev launch.
+   `xdg-open 'khaoyuboard://open?board=…'` without writing OS configuration on every dev launch.
    Release builds check `is_registered` at startup and call `register` once on Linux/Windows when the
    scheme is missing (covers AppImage/portable installs with no post-install hook); macOS uses the
    static `CFBundleURLTypes` entry from the plugin configuration.
@@ -78,18 +78,18 @@ khaoyunote://open?board=<boardId>
 
 | Platform | Mechanism | Verification |
 |---|---|---|
-| Linux `.deb`/`.rpm` | Tauri bundler must add `MimeType=x-scheme-handler/khaoyunote;` to the `.desktop` entry. If the bundler does not, ship a `bundle.linux.desktopTemplate` with the MimeType and run `update-desktop-database` in the package. | `grep MimeType /usr/share/applications/*khaoyu*.desktop`, `xdg-mime query default x-scheme-handler/khaoyunote`, then `xdg-open 'khaoyunote://open?board=…'` |
-| Linux AppImage | Portable bundles have no installer; the release build calls `register` on first run when `is_registered` is false, writing a handler for the AppImage executable. A “Register/unregister link handler” Settings action is a follow-up. | `xdg-mime query default x-scheme-handler/khaoyunote` after the first launch |
-| Flatpak | Desktop entry from the manifest must declare the MimeType; single-instance DBus needs `--talk-name`/`--own-name` for `org.com_dezuhan_khaoyunote.SingleInstance` in `packaging/flatpak/com.dezuhan.khaoyunote.yml`. | `flatpak run com.dezuhan.khaoyunote 'khaoyunote://…'` and `flatpak permission-show`/`gio mime` |
-| Windows MSI/NSIS | Plugin config must produce the `HKCU\Software\Classes\khaoyunote` handler; if the bundler does not, add an NSIS hook that writes `shell\open\command = "<install dir>\Khaoyu Note.exe" "%1"` and removes it on uninstall. | `reg query HKCU\Software\Classes\khaoyunote`, `start khaoyunote://open?board=…` |
-| macOS `.dmg` | Plugin config must emit `CFBundleURLTypes` in `Info.plist`; static registration only, no runtime write. Signing/notarisation gate applies. | `plutil -p "Khaoyu Note.app/Contents/Info.plist"` shows the scheme; `open 'khaoyunote://…'` |
+| Linux `.deb`/`.rpm` | Tauri bundler must add `MimeType=x-scheme-handler/khaoyuboard;` to the `.desktop` entry. If the bundler does not, ship a `bundle.linux.desktopTemplate` with the MimeType and run `update-desktop-database` in the package. | `grep MimeType /usr/share/applications/*khaoyu*.desktop`, `xdg-mime query default x-scheme-handler/khaoyuboard`, then `xdg-open 'khaoyuboard://open?board=…'` |
+| Linux AppImage | Portable bundles have no installer; the release build calls `register` on first run when `is_registered` is false, writing a handler for the AppImage executable. A “Register/unregister link handler” Settings action is a follow-up. | `xdg-mime query default x-scheme-handler/khaoyuboard` after the first launch |
+| Flatpak | Desktop entry from the manifest must declare the MimeType; single-instance DBus needs `--talk-name`/`--own-name` for `org.com_dezuhan_khaoyuboard.SingleInstance` in `packaging/flatpak/com.dezuhan.khaoyuboard.yml`. | `flatpak run com.dezuhan.khaoyuboard 'khaoyuboard://…'` and `flatpak permission-show`/`gio mime` |
+| Windows MSI/NSIS | Plugin config must produce the `HKCU\Software\Classes\khaoyuboard` handler; if the bundler does not, add an NSIS hook that writes `shell\open\command = "<install dir>\Khaoyu Board.exe" "%1"` and removes it on uninstall. | `reg query HKCU\Software\Classes\khaoyuboard`, `start khaoyuboard://open?board=…` |
+| macOS `.dmg` | Plugin config must emit `CFBundleURLTypes` in `Info.plist`; static registration only, no runtime write. Signing/notarisation gate applies. | `plutil -p "Khaoyu Board.app/Contents/Info.plist"` shows the scheme; `open 'khaoyuboard://…'` |
 
 The final registration mechanism per installer is confirmed while implementing; the plan requires the
 verification command above to pass on a built artifact, not just `cargo tauri dev`.
 
 ## Security rules
 
-- Fixed scheme `khaoyunote` (case-insensitive); everything else is ignored.
+- Fixed scheme `khaoyuboard` (case-insensitive); everything else is ignored.
 - Only `open` + `board`; no commands, file paths, URLs, import or delete actions.
 - Board ids are looked up in the local database; no path traversal, no SQL built from the URL.
 - Reject non-local servers and share tokens in v1 (phishing chain: web page → deep link → remote session).
@@ -106,7 +106,7 @@ verification command above to pass on a built artifact, not just `cargo tauri de
 - Board missing, trashed, archived or nested under a deleted parent: toast, stay on the current board.
 - Settings, share dialog or a card editor open: close transient UI, then open the board.
 - Web host/browser tab: `initDeepLinks()` is a no-op (the browser is not the handler).
-- Manual/legacy handler entries (for example `khaoyunote-handler.desktop` used during the 0.36.1
+- Manual/legacy handler entries (for example `khaoyuboard-handler.desktop` used during the 0.36.1
   test) can shadow the installer entry; document unregistering them.
 - Flatpak/snap sandbox: single-instance DBus must be declared in the manifest or two instances start.
 
@@ -125,7 +125,7 @@ verification command above to pass on a built artifact, not just `cargo tauri de
 ## Docs and release notes
 
 - Link from `docs/architecture.md` to this file; mention the reverse direction of link-card schemes.
-- `CHANGELOG.md` `[Unreleased]`: “Deep links: `khaoyunote://open?board=` opens the app and a local board”.
+- `CHANGELOG.md` `[Unreleased]`: “Deep links: `khaoyuboard://open?board=` opens the app and a local board”.
 - `ROADMAP.md` P3 item updated to `[~]` while implementing, `[x]` after both desktop platforms are verified.
 - Packaging docs list which artifacts register the handler (deb/rpm/MSI/NSIS/dmg, not portable AppImage).
 
@@ -136,13 +136,13 @@ verification command above to pass on a built artifact, not just `cargo tauri de
   listener and the release-time registration check.
 - `app/web/js/deep-links.js`: DOM/Tauri event listener, board validation and navigation, wired from
   `main.js` after the first board load.
-- `app/src-tauri/tauri.conf.json`: `plugins.deep-link.desktop.schemes = ["khaoyunote"]`.
+- `app/src-tauri/tauri.conf.json`: `plugins.deep-link.desktop.schemes = ["khaoyuboard"]`.
 - Tests: Rust unit tests in `lib.rs` (`deep_links_only_accept_a_local_board_id`) and
   `tools/test-deep-links.mjs` (CI web job).
 
 ## Out of scope (v1)
 
-- `khaoyunote://open?share=` and remote workspace links.
+- `khaoyuboard://open?share=` and remote workspace links.
 - Mobile app links.
 - A Settings toggle to register/unregister the scheme (follow-up for portable AppImage).
 - Replacing the existing single-instance behaviour on desktop if any is added later.

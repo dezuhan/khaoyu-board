@@ -245,7 +245,7 @@ async function renderHome() {
         <div class="mn-home-brand">
           <span class="mn-home-mark">N</span>
           <div>
-            <h1 class="mn-home-title">Khaoyu Note</h1>
+            <h1 class="mn-home-title">Khaoyu Board</h1>
             <p class="mn-home-sub">Your projects, stored locally in SQLite. No account, no cloud.</p>
           </div>
         </div>

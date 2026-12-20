@@ -16,11 +16,11 @@ This file is for automated coding agents working on this repository. Follow it t
 
 ## MCP follows the app version
 
-- `khaoyu-note-mcp` is built from the same Cargo package as the desktop app. It must always report
+- `khaoyu-board-mcp` is built from the same Cargo package as the desktop app. It must always report
   the same version as the app, **even when MCP code did not change**.
 - Never pin or bump an MCP version separately. Bumping `app/src-tauri/Cargo.toml` (and the other
   version fields) is what moves the MCP server version.
-- Every release rebuilds and attaches the MCP binary (`khaoyu-note-mcp.exe` on Windows, the Linux
+- Every release rebuilds and attaches the MCP binary (`khaoyu-board-mcp.exe` on Windows, the Linux
   binary and the macOS binary) at the new version. Do not ship an MCP binary older than the app.
 - `node tools/test-mcp.mjs <binary>` fails when `initialize` reports a version different from the
   root `package.json`; run it against the built binary before tagging. `tools/test-version.mjs`
@@ -51,7 +51,7 @@ confirmation from the maintainer in the current conversation.
 
   ```bash
   gh release create vX.Y.Z --draft --target stable \
-    --title "Khaoyu Note X.Y.Z" --notes-file .release-notes-X.Y.Z.md
+    --title "Khaoyu Board X.Y.Z" --notes-file .release-notes-X.Y.Z.md
   ```
 
 - Then **ask the maintainer with a confirmation question box** (the interactive
@@ -74,7 +74,7 @@ confirmation from the maintainer in the current conversation.
 5. Ask whether to create the draft GitHub release targeting `stable`; on yes create it (still
    unpublished, no tag).
 6. Ask again before publishing the draft/tag; only on an explicit yes publish it. The release
-   workflow builds the installers, `khaoyu-note-mcp` and `SHA256SUMS.txt`, then attaches them to the
+   workflow builds the installers, `khaoyu-board-mcp` and `SHA256SUMS.txt`, then attaches them to the
    release.
 7. Verify the release page: all expected artifacts are attached and the MCP `initialize` response
    reports the same version as the app.

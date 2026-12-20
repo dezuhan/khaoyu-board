@@ -1,4 +1,4 @@
-# Khaoyu Note 0.35.0
+# Khaoyu Board 0.35.0
 
 Local-first visual notes, boards and templates — now with ten UI languages, section wrapping,
 simplified kanban containers, portable database export and Linux/Windows/macOS packaging.

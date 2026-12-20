@@ -1,16 +1,16 @@
-// MCP (Model Context Protocol) stdio server for Khaoyu Note.
+// MCP (Model Context Protocol) stdio server for Khaoyu Board.
 //
 // It shares the same SQLite database as the desktop app, so an agent can read and edit boards while
 // the app is open (SQLite WAL allows concurrent readers/writers). Run it from any MCP client:
 //
-//   khaoyu-note-mcp.exe
+//   khaoyu-board-mcp.exe
 //
-// The database directory defaults to %APPDATA%\com.dezuhan.khaoyunote and can be overridden with
+// The database directory defaults to %APPDATA%\com.dezuhan.khaoyuboard and can be overridden with
 // the KHAOYU_NOTE_DB_DIR environment variable (used by the tests, and useful for portable setups).
 //
 // Transport: newline-delimited JSON-RPC 2.0 on stdin/stdout; logs go to stderr only.
 
-use khaoyu_note_lib::{
+use khaoyu_board_lib::{
     delete_board_tree, list_board_meta, migrate_legacy_data_dir, open_db_at, read_doc, write_doc,
     write_doc_checked, DB_FILE,
 };
@@ -30,7 +30,7 @@ fn main() {
     let root = data_root();
     if std::env::var("KHAOYU_NOTE_DB_DIR").is_err() {
         if let Err(error) = migrate_legacy_data_dir(&root) {
-            eprintln!("khaoyu-note-mcp: cannot migrate the data folder: {error}");
+            eprintln!("khaoyu-board-mcp: cannot migrate the data folder: {error}");
             std::process::exit(1);
         }
     }
@@ -38,13 +38,13 @@ fn main() {
         Ok(conn) => conn,
         Err(error) => {
             eprintln!(
-                "khaoyu-note-mcp: cannot open database at {}: {error}",
+                "khaoyu-board-mcp: cannot open database at {}: {error}",
                 root.display()
             );
             std::process::exit(1);
         }
     };
-    eprintln!("khaoyu-note-mcp: serving {}", root.join(DB_FILE).display());
+    eprintln!("khaoyu-board-mcp: serving {}", root.join(DB_FILE).display());
 
     let stdin = io::stdin();
     let mut stdout = io::stdout();
@@ -123,8 +123,8 @@ fn initialize_result(params: &Value) -> Value {
     json!({
         "protocolVersion": version,
         "capabilities": { "tools": { "listChanged": false } },
-        "serverInfo": { "name": "khaoyu-note", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": "Local-first Khaoyu Note boards in SQLite. Read tools: list_boards, get_board, get_board_json, get_card, search, list_comments. Write tools: create_board, update_board, delete_board, create_card, update_card, delete_card, add_comment, connect_cards. Boards form a tree through parentId; nested boards stay inside their project."
+        "serverInfo": { "name": "khaoyu-board", "version": env!("CARGO_PKG_VERSION") },
+        "instructions": "Local-first Khaoyu Board boards in SQLite. Read tools: list_boards, get_board, get_board_json, get_card, search, list_comments. Write tools: create_board, update_board, delete_board, create_card, update_card, delete_card, add_comment, connect_cards. Boards form a tree through parentId; nested boards stay inside their project."
     })
 }
 
@@ -784,26 +784,26 @@ fn data_root() -> PathBuf {
     }
     // Match the platform app-data directory Tauri uses for the desktop app, so the MCP server opens
     // the same database on every OS (the previous Windows-only APPDATA lookup fell back to
-    // ./com.dezuhan.khaoyunote on Linux and macOS).
+    // ./com.dezuhan.khaoyuboard on Linux and macOS).
     if cfg!(target_os = "windows") {
         if let Ok(appdata) = std::env::var("APPDATA") {
-            return PathBuf::from(appdata).join("com.dezuhan.khaoyunote");
+            return PathBuf::from(appdata).join("com.dezuhan.khaoyuboard");
         }
     }
     if cfg!(target_os = "macos") {
         if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join("Library/Application Support/com.dezuhan.khaoyunote");
+            return PathBuf::from(home).join("Library/Application Support/com.dezuhan.khaoyuboard");
         }
     }
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
         if !xdg.is_empty() {
-            return PathBuf::from(xdg).join("com.dezuhan.khaoyunote");
+            return PathBuf::from(xdg).join("com.dezuhan.khaoyuboard");
         }
     }
     if let Ok(home) = std::env::var("HOME") {
-        return PathBuf::from(home).join(".local/share/com.dezuhan.khaoyunote");
+        return PathBuf::from(home).join(".local/share/com.dezuhan.khaoyuboard");
     }
-    PathBuf::from(".").join("com.dezuhan.khaoyunote")
+    PathBuf::from(".").join("com.dezuhan.khaoyuboard")
 }
 
 fn now_ms() -> i64 {

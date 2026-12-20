@@ -1,4 +1,4 @@
-// Browser checks for `khaoyunote://open?board=<id>` deep-link handling. The Rust side validates the
+// Browser checks for `khaoyuboard://open?board=<id>` deep-link handling. The Rust side validates the
 // URL and forwards only a board id (or an error); the web layer is exercised by dispatching the same
 // DOM event the Tauri bridge delivers.
 // node tools/test-deep-links.mjs http://127.0.0.1:1430/
@@ -79,7 +79,7 @@ try {
 
   await page.evaluate(() => {
     window.dispatchEvent(
-      new CustomEvent("mn:deep-link", { detail: { error: "This Khaoyu Note link uses an unknown action." } })
+      new CustomEvent("mn:deep-link", { detail: { error: "This Khaoyu Board link uses an unknown action." } })
     );
   });
   await page.waitForTimeout(500);

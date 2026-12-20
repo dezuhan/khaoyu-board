@@ -1,6 +1,6 @@
-# Khaoyu Note Roadmap
+# Khaoyu Board Roadmap
 
-Khaoyu Note is a local-first desktop app: boards live in a local SQLite database, the app works
+Khaoyu Board is a local-first desktop app: boards live in a local SQLite database, the app works
 offline, and there is no account, server or sync layer. The roadmap covers the local app, the local web
 host, the MCP server and the optional AI assistant that can organise boards with explicit permissions.
 
@@ -33,14 +33,14 @@ server; the sections are kept for reference and are no longer accepted as a rele
 ### P3 — local-first UX backlog
 
 - [~] **External URL schemes in link cards.** Implemented on `0.36.1`: link cards keep custom schemes
-  such as `khaoyunote://` instead of prefixing `https://`, and hand them to the OS handler through
+  such as `khaoyuboard://` instead of prefixing `https://`, and hand them to the OS handler through
   `open_external` (xdg-open / open / ShellExecuteW). A scheme outside `http, https, mailto` asks for
   confirmation once and is then remembered in Settings > Tools > External URL schemes;
   `javascript:`, `data:`, `vbscript:`, `blob:` and `about:` stay blocked. Covered by
   `tools/test-external-links.test.mjs` and `tools/test-external-links.mjs`. Remaining: verify the
   registered handler on Windows and macOS release builds.
-- [~] **Deep links: `khaoyunote://` opens the app and a board.** Implemented on `feature/deep-link`:
-  Khaoyu Note registers as the handler for `khaoyunote://open?board=<id>` on Linux, Windows and macOS,
+- [~] **Deep links: `khaoyuboard://` opens the app and a board.** Implemented on `feature/deep-link`:
+  Khaoyu Board registers as the handler for `khaoyuboard://open?board=<id>` on Linux, Windows and macOS,
   using `tauri-plugin-deep-link` plus `tauri-plugin-single-instance` so a link starts the app or
   focuses the running window and opens the local board. Reject unknown actions, remote
   `share`/`server` parameters and missing boards; keep the app usable with no handler registered.
@@ -273,7 +273,7 @@ record what exists and what is still partial.
   - Heartbeat-driven presence rooms with graceful disconnect handling and state reconciliation.
   - Offline sync merge: replay offline queue from local SQLite into the PostgreSQL project upon reconnection.
 - [x] **Deployment and operations**:
-  - Updated Docker Compose stack including khaoyu-note-service, PostgreSQL, and Redis.
+  - Updated Docker Compose stack including khaoyu-board-service, PostgreSQL, and Redis.
   - Automated backup and restore tooling (pg_dump coordinated with asset storage).
   - Health checks cover PostgreSQL and report `realtime: ok/degraded` from the Redis coordination
     layer; Redis connectivity is also required at team-mode startup.
@@ -396,7 +396,7 @@ These are conditional on product fit and are not part of the first stable releas
 
 ## Milestone 8: AI chatbot and research tools
 
-An optional chatbot inside Khaoyu Note that can organise boards, edit cards, research the web, find
+An optional chatbot inside Khaoyu Board that can organise boards, edit cards, research the web, find
 images and call skills or tools. It must stay opt-in, scoped to the current context, and usable only
 with visible user consent. The chatbot never gets silent write access to the database.
 

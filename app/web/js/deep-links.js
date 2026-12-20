@@ -1,4 +1,4 @@
-// OS deep links: khaoyunote://open?board=<id>. The Rust side (lib.rs, `parse_deep_link`) validates the
+// OS deep links: khaoyuboard://open?board=<id>. The Rust side (lib.rs, `parse_deep_link`) validates the
 // URL and forwards only a board id or a human-readable error, so this module only has to switch to an
 // existing local board. Web host/browser previews never receive Tauri events and stay a no-op.
 

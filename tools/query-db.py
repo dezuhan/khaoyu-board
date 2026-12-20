@@ -2,9 +2,9 @@ import os
 import sqlite3
 
 data_dir = os.environ.get("KHAOYU_NOTE_DB_DIR") or os.path.join(
-    os.environ["APPDATA"], "com.dezuhan.khaoyunote"
+    os.environ["APPDATA"], "com.dezuhan.khaoyuboard"
 )
-path = os.path.join(data_dir, "khaoyu-note.db")
+path = os.path.join(data_dir, "khaoyu-board.db")
 uri = "file:" + path.replace("\\", "/") + "?mode=ro"
 conn = sqlite3.connect(uri, uri=True)
 print("page_count", conn.execute("pragma page_count").fetchone()[0])

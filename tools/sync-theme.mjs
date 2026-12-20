@@ -14,7 +14,7 @@ const files = [
   ["fonts.css", ["app/web/css/fonts.css"]],
   ["icons.js", ["app/web/js/icons.js"]],
   ["theme.js", ["app/web/js/theme.js"]],
-  ["khaoyu-note.svg", ["app/web/assets/khaoyu-note.svg"]],
+  ["khaoyu-board.svg", ["app/web/assets/khaoyu-board.svg"]],
   ["favicon-32.png", ["app/web/assets/favicon-32.png"]],
   ["favicon-180.png", ["app/web/assets/favicon-180.png"]],
   ["fonts/DMSans-400.woff2", ["app/web/fonts/DMSans-400.woff2"]],

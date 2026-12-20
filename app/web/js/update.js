@@ -3,7 +3,7 @@
 
 import * as bridge from "./bridge.js";
 
-export const UPDATE_REPO = "dezuhan/khaoyu-note";
+export const UPDATE_REPO = "dezuhan/khaoyu-board";
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 const CACHE_KEY = "ky.update.cache";

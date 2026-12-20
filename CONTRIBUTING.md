@@ -110,13 +110,13 @@ never commit a version change directly on `stable`. Bump all version fields toge
 `package.json`, `package-lock.json`, `app/package.json`, `app/package-lock.json`,
 `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml`, `app/src-tauri/Cargo.lock`, the changelog
 and the README artifact table. Run `node tools/test-version.mjs`; CI runs it too.
-`khaoyu-note-mcp` is built from the same Cargo package as the desktop app, so it must report the new
+`khaoyu-board-mcp` is built from the same Cargo package as the desktop app, so it must report the new
 version even when the MCP code itself did not change. The release workflow rebuilds and attaches it on
 every release; `node tools/test-mcp.mjs <binary>` fails if the server reports a different version.
 Add the changelog entry in the same change, then tag the verified release:
 
 ```powershell
-git tag -a v0.2.0 -m "Khaoyu Note 0.2.0"
+git tag -a v0.2.0 -m "Khaoyu Board 0.2.0"
 ```
 
 ## Release notes
@@ -151,5 +151,5 @@ installers are attached.
 ## License
 
 By contributing, you agree that your contribution is licensed under the
-[GNU Affero General Public License v3.0 only](LICENSE). The Khaoyu Note name and logo remain subject to
+[GNU Affero General Public License v3.0 only](LICENSE). The Khaoyu Board name and logo remain subject to
 [TRADEMARK.md](TRADEMARK.md).

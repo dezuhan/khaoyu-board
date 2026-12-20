@@ -12,7 +12,7 @@ app displays comes from here:
 | `icons.js` | inline SVG icon set | `app/web/js/icons.js` |
 | `theme.js` | shared runtime: read/apply/store/init theme | `app/web/js/theme.js`, `service/public/theme.js` |
 | `theme-init.js` | applies the saved theme on service pages without a toggle | `service/public/theme-init.js` |
-| `khaoyu-note.svg` | brand mark | `app/web/assets/khaoyu-note.svg`, `service/public/khaoyu-note.svg` |
+| `khaoyu-board.svg` | brand mark | `app/web/assets/khaoyu-board.svg`, `service/public/khaoyu-board.svg` |
 | `favicon-32.png`, `favicon-180.png` | browser tab and touch icons rendered from the brand mark | `app/web/assets/`, `service/public/` |
 
 ## Rules

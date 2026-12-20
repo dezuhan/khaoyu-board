@@ -39,19 +39,19 @@ try {
   const helpers = await page.evaluate(async () => {
     const module = await import("/js/external-links.js");
     return {
-      custom: module.normalizeLinkUrl("khaoyunote://open?board=welcome"),
+      custom: module.normalizeLinkUrl("khaoyuboard://open?board=welcome"),
       bare: module.normalizeLinkUrl("example.com"),
-      domain: module.linkDisplayDomain("khaoyunote://open?board=welcome"),
+      domain: module.linkDisplayDomain("khaoyuboard://open?board=welcome"),
       blocked: module.classifyLink("javascript:alert(1)").blocked,
     };
   });
   check(
     "custom scheme URLs are not rewritten to https",
-    helpers.custom === "khaoyunote://open?board=welcome",
+    helpers.custom === "khaoyuboard://open?board=welcome",
     helpers.custom
   );
   check("a bare host still gets https", helpers.bare === "https://example.com", helpers.bare);
-  check("custom scheme cards label the scheme", helpers.domain === "khaoyunote", helpers.domain);
+  check("custom scheme cards label the scheme", helpers.domain === "khaoyuboard", helpers.domain);
   check("javascript: is classified as blocked", helpers.blocked === true);
 
   if ((await page.locator(".mn-card").count()) === 0) {
@@ -65,7 +65,7 @@ try {
   check("a link card can be created for the test", Boolean(cardId));
   if (cardId) {
     const input = page.locator(`.mn-card[data-id="${cardId}"] input[data-field="url"]`).first();
-    await input.fill("khaoyunote://open?board=welcome");
+    await input.fill("khaoyuboard://open?board=welcome");
     await input.press("Tab");
     await page.waitForTimeout(300);
     const stored = await page.evaluate(async (id) => {
@@ -74,22 +74,22 @@ try {
     }, cardId);
     check(
       "a custom scheme is stored unchanged after editing",
-      stored === "khaoyunote://open?board=welcome",
+      stored === "khaoyuboard://open?board=welcome",
       stored
     );
   }
 
   const allowedOpen = await page.evaluate(async () => {
-    localStorage.setItem("ky.externalSchemes", JSON.stringify(["khaoyunote"]));
+    localStorage.setItem("ky.externalSchemes", JSON.stringify(["khaoyuboard"]));
     window.__openedLinks.length = 0;
     const { openLink } = await import("/js/actions.js");
-    openLink("khaoyunote://open?board=welcome");
+    openLink("khaoyuboard://open?board=welcome");
     await new Promise((resolve) => setTimeout(resolve, 600));
     return window.__openedLinks.slice();
   });
   check(
     "an allowlisted custom scheme opens through the bridge unchanged",
-    allowedOpen.at(-1) === "khaoyunote://open?board=welcome",
+    allowedOpen.at(-1) === "khaoyuboard://open?board=welcome",
     JSON.stringify(allowedOpen)
   );
 
@@ -106,7 +106,7 @@ try {
     localStorage.setItem("ky.externalSchemes", "[]");
     window.__openedLinks.length = 0;
     const { openLink } = await import("/js/actions.js");
-    openLink("khaoyunote://open?board=welcome");
+    openLink("khaoyuboard://open?board=welcome");
     await new Promise((resolve) => setTimeout(resolve, 500));
     return {
       title: document.querySelector(".mn-modal-title")?.textContent || "",
@@ -115,7 +115,7 @@ try {
   });
   check(
     "a new scheme asks for confirmation before opening",
-    prompt.title.includes("khaoyunote") && prompt.opened === 0,
+    prompt.title.includes("khaoyuboard") && prompt.opened === 0,
     JSON.stringify(prompt)
   );
 
@@ -130,8 +130,8 @@ try {
   }));
   check(
     "confirming opens the link and remembers the scheme",
-    confirmed.opened.at(-1) === "khaoyunote://open?board=welcome" &&
-      confirmed.extras.includes("khaoyunote"),
+    confirmed.opened.at(-1) === "khaoyuboard://open?board=welcome" &&
+      confirmed.extras.includes("khaoyuboard"),
     JSON.stringify(confirmed)
   );
 
@@ -142,7 +142,7 @@ try {
   const settingsText = await page.locator('[data-role="external-schemes"]').innerText();
   check(
     "Settings > Tools lists the external scheme allowlist",
-    settingsText.includes("External URL schemes") && settingsText.includes("khaoyunote:"),
+    settingsText.includes("External URL schemes") && settingsText.includes("khaoyuboard:"),
     settingsText.replace(/\s+/g, " ").slice(0, 160)
   );
 

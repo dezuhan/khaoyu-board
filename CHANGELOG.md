@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Khaoyu Note are recorded here. The format follows Keep a Changelog and the
+All notable changes to Khaoyu Board are recorded here. The format follows Keep a Changelog and the
 project uses Semantic Versioning.
 
 Each released version stays compact: one or two sentences of summary, then bullets for the main points
@@ -54,7 +54,7 @@ references leave the repository.
 
 ## [0.37.0] - 2026-11-21
 
-Khaoyu Note is local-first only. The optional self-hosted service and every collaboration screen that
+Khaoyu Board is local-first only. The optional self-hosted service and every collaboration screen that
 depended on it are gone; boards, local accounts and settings stay on this device and the app still
 works offline.
 
@@ -147,7 +147,7 @@ enforced before any realtime feature changes.
 
 ## [0.36.2] - 2026-11-18
 
-0.36.2 keeps the 0.36 line local-first. Link cards and `khaoyunote://` deep links are unchanged; the
+0.36.2 keeps the 0.36 line local-first. Link cards and `khaoyuboard://` deep links are unchanged; the
 self-hosted collaboration service is now explicitly marked experimental, and the single-user service
 bootstrap documented for developers works again.
 
@@ -165,17 +165,17 @@ bootstrap documented for developers works again.
 ## [0.36.1] - 2026-11-17
 
 0.36.1 is a local-first patch on top of 0.36.0. Link cards can now open custom URL schemes through
-the operating system handler and Khaoyu Note registers itself as the `khaoyunote://` handler so a
+the operating system handler and Khaoyu Board registers itself as the `khaoyuboard://` handler so a
 link opens the app and a local board; the service account UI test and the blocked-scheme check were
 fixed.
 
 ### Added
 
-- **Deep links:** Khaoyu Note registers itself as the handler for `khaoyunote://` on Linux, Windows
-  and macOS. Opening `khaoyunote://open?board=<id>` focuses the running window or starts the app and
+- **Deep links:** Khaoyu Board registers itself as the handler for `khaoyuboard://` on Linux, Windows
+  and macOS. Opening `khaoyuboard://open?board=<id>` focuses the running window or starts the app and
   opens that local board; unknown actions, remote `share`/`server` parameters and missing boards are
   rejected.
-- Link cards keep custom URL schemes (for example `khaoyunote://`, `vscode://` and `mailto:`) instead
+- Link cards keep custom URL schemes (for example `khaoyuboard://`, `vscode://` and `mailto:`) instead
   of prefixing `https://`, and hand the URL to the operating system's registered handler. A new
   scheme asks for confirmation once and is then remembered in Settings > Tools > External URL
   schemes; `javascript:`, `data:`, `vbscript:`, `blob:`, `about:`, `chrome:`, `resource:` and
@@ -279,7 +279,7 @@ source tree but are disabled in this build; the app ships local boards only.
   (Windows Explorer, macOS Finder, Linux portal/GTK/KDE file chooser), instead of a text prompt.
 - **Open folder** now calls a dedicated `open_folder` command that validates the backup path and uses
   the OS file manager: Explorer, Finder or `xdg-open` (Nautilus/Dolphin/other default).
-- Desktop backups now fall back to `<app data>/backups` when `Documents/Khaoyu Note Backups` is not
+- Desktop backups now fall back to `<app data>/backups` when `Documents/Khaoyu Board Backups` is not
   writable, and honor `KHAOYU_NOTE_BACKUP_DIR`. This fixes Backup now / Export ZIP / Export database
   failures in sandboxed or read-only Documents directories.
 - Settings > Backup has a **Database and migration** section: **Export database** streams a ZIP
@@ -292,7 +292,7 @@ source tree but are disabled in this build; the app ships local boards only.
   host reads them from `GET /api/storage/stats`; the desktop app uses a Tauri `storage_stats`
   command. Database size includes the WAL/SHM files, and total size includes assets.
 - Settings > About has a translated **Feedback / Report Bug** action that opens
-  `https://github.com/dezuhan/khaoyu-note/issues/new` in the browser/desktop shell.
+  `https://github.com/dezuhan/khaoyu-board/issues/new` in the browser/desktop shell.
 - Settings has a **Board templates** page rendered as a two-column card grid with icons, names,
   descriptions, Custom/Built-in labels and Delete buttons, plus Create from selection and Restore
   built-in actions. The template library has an edit action next to Close that opens this page.
@@ -385,7 +385,7 @@ source tree but are disabled in this build; the app ships local boards only.
   rejects it, the desktop falls back to an in-app magnifier over a client-area capture.
 - The project is licensed under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`).
   Commercial use and distribution are allowed, but modified versions and network services must keep
-  their complete source available under the AGPL with attribution. The Khaoyu Note name, logo and app
+  their complete source available under the AGPL with attribution. The Khaoyu Board name, logo and app
   icon are protected separately by the trademark policy.
 - Local-first deploy mode: login, signup, reset-password, account page and Settings > Account are
   disabled. Boards and settings open without an account, the account avatar and Account settings page
@@ -441,7 +441,7 @@ source tree but are disabled in this build; the app ships local boards only.
 - Help > Documentation is now a tabbed guide with a Settings-like left navigation and a scrolling
   section pane, including new MCP and HTTP API sections, environment tables, endpoint lists and code
   examples. Arrow keys move between sections.
-- The app checks the latest GitHub release of `dezuhan/khaoyu-note` at startup and then once per hour,
+- The app checks the latest GitHub release of `dezuhan/khaoyu-board` at startup and then once per hour,
   and from Help > Check for updates or Settings > About. It compares versions, shows the release notes
   and offers to open the release page. It never downloads or runs an installer. The About pane now
   reports the real app version instead of a hardcoded value.
@@ -514,7 +514,7 @@ source tree but are disabled in this build; the app ships local boards only.
 - Settings > Account now has a Backup section with Back up now, the created backup path and Open
   folder.
 - Backups use the existing desktop and web host `backup_data` command and are written to
-  Documents/Khaoyu Note Backups.
+  Documents/Khaoyu Board Backups.
 - UI check for the backup controls.
 
 ## [0.30.1] - 2026-11-07

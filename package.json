@@ -1,18 +1,18 @@
 {
-  "name": "khaoyu-note-web",
+  "name": "khaoyu-board-web",
   "private": true,
   "version": "0.37.2",
   "type": "module",
-  "description": "Local web host for Khaoyu Note, backed by the same SQLite database as the desktop app",
+  "description": "Local web host for Khaoyu Board, backed by the same SQLite database as the desktop app",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dezuhan/khaoyu-note.git"
+    "url": "https://github.com/dezuhan/khaoyu-board.git"
   },
   "bugs": {
-    "url": "https://github.com/dezuhan/khaoyu-note/issues"
+    "url": "https://github.com/dezuhan/khaoyu-board/issues"
   },
-  "homepage": "https://github.com/dezuhan/khaoyu-note#readme",
+  "homepage": "https://github.com/dezuhan/khaoyu-board#readme",
   "engines": {
     "node": ">=24"
   },

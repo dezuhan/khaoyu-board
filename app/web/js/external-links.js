@@ -1,5 +1,5 @@
 // Link-card URL handling. Web links keep the existing shorthand normalisation; custom schemes such
-// as khaoyunote:// are stored verbatim and handed to the operating system handler for that scheme
+// as khaoyuboard:// are stored verbatim and handed to the operating system handler for that scheme
 // instead of being sent to the browser.
 //
 // This module deliberately has no static imports: it is unit tested directly under Node and imports
@@ -63,7 +63,7 @@ export function schemeOf(value) {
 }
 
 /// Earlier builds prefixed every non-web URL with https://, so existing cards can hold
-/// "https://khaoyunote://open?...". Recover the intended scheme when the pattern is unambiguous.
+/// "https://khaoyuboard://open?...". Recover the intended scheme when the pattern is unambiguous.
 function repairMangledScheme(text) {
   const match = /^https?:\/\/([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(text);
   if (!match) return "";
@@ -93,7 +93,7 @@ export function classifyLink(value) {
 }
 
 /// The short label shown in a link card. Custom schemes show the scheme name instead of the
-/// meaningless hostname that `new URL("khaoyunote://open?board=welcome")` reports.
+/// meaningless hostname that `new URL("khaoyuboard://open?board=welcome")` reports.
 export function linkDisplayDomain(value) {
   const target = classifyLink(value);
   if (!target.url) return "";

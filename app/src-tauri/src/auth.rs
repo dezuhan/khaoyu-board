@@ -177,7 +177,7 @@ pub fn verify_password(password: &str, encoded: &str) -> bool {
 pub fn dummy_password_hash() -> &'static str {
     static DUMMY: OnceLock<String> = OnceLock::new();
     DUMMY.get_or_init(|| {
-        hash_password("khaoyu-note-dummy-password").unwrap_or_else(|_| {
+        hash_password("khaoyu-board-dummy-password").unwrap_or_else(|_| {
             "pbkdf2-sha256$600000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
                 .to_string()
         })

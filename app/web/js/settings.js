@@ -629,13 +629,13 @@ function pages() {
             : cachedMcpPath ||
                 (bridge.hasTauri
                   ? "Detecting..."
-                  : "khaoyu-note-mcp.exe (not available in browser preview)")
+                  : "khaoyu-board-mcp.exe (not available in browser preview)")
         ),
         info("Transport", "stdio, JSON-RPC 2.0"),
         info("Database", awaitPath()),
         info("Tools", "14 board tools (list_boards, get_board, create_card, ...)"),
         note(
-          "Register this server in any MCP client. The app and the server share the same SQLite database, so agent edits appear in Khaoyu Note immediately."
+          "Register this server in any MCP client. The app and the server share the same SQLite database, so agent edits appear in Khaoyu Board immediately."
         ),
         info("Client", "Generic MCP client (JSON)"),
         { type: "code", text: mcpConfig() },
@@ -693,7 +693,7 @@ function pages() {
           type: "action",
           label: t("about.feedback"),
           buttonLabel: t("about.open"),
-          run: () => bridge.openExternal("https://github.com/dezuhan/khaoyu-note/issues/new"),
+          run: () => bridge.openExternal("https://github.com/dezuhan/khaoyu-board/issues/new"),
         },
         {
           type: "action",
@@ -702,7 +702,7 @@ function pages() {
           run: async () => {
             const { confirmAction } = await import("./ui.js");
             const confirmed = await confirmAction({
-              title: "Reset Khaoyu Note?",
+              title: "Reset Khaoyu Board?",
               message:
                 "This permanently deletes every board, card, connection, uploaded file, account, setting and activity entry in this database. The app will start again like a fresh installation. This cannot be undone.",
               confirmLabel: "Reset everything",
@@ -767,8 +767,8 @@ function mcpConfig() {
   return JSON.stringify(
     {
       mcpServers: {
-        "khaoyu-note": {
-          command: cachedMcpPath || "khaoyu-note-mcp.exe",
+        "khaoyu-board": {
+          command: cachedMcpPath || "khaoyu-board-mcp.exe",
         },
       },
     },
@@ -1919,7 +1919,7 @@ function renderExternalSchemes(content) {
   section.append(heading("External URL schemes"));
   section.append(
     noteEl(
-      "http, https and mailto links always open. Add a scheme such as khaoyunote or vscode so a link card can hand the link to the app registered for that scheme. A new scheme asks for confirmation once and is then remembered here."
+      "http, https and mailto links always open. Add a scheme such as khaoyuboard or vscode so a link card can hand the link to the app registered for that scheme. A new scheme asks for confirmation once and is then remembered here."
     )
   );
 
@@ -1964,7 +1964,7 @@ function renderExternalSchemes(content) {
   formLabel.textContent = "Add a scheme";
   const input = document.createElement("input");
   input.className = "ky-input mn-external-scheme-input";
-  input.placeholder = "khaoyunote";
+  input.placeholder = "khaoyuboard";
   input.setAttribute("aria-label", "External URL scheme");
   const add = document.createElement("button");
   add.type = "button";
@@ -1973,7 +1973,7 @@ function renderExternalSchemes(content) {
   const submit = () => {
     const scheme = input.value.trim().toLowerCase().replace(/:$/, "");
     if (!isValidScheme(scheme)) {
-      setStatus("Enter a scheme such as khaoyunote (letters, digits, +, - and . only)");
+      setStatus("Enter a scheme such as khaoyuboard (letters, digits, +, - and . only)");
       return;
     }
     if (isBlockedScheme(scheme)) {

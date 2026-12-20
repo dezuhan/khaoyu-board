@@ -1,4 +1,4 @@
-// Khaoyu Note landing page interactions. No framework, no external requests.
+// Khaoyu Board landing page interactions. No framework, no external requests.
 
 const root = document.documentElement;
 root.classList.add("lp-js");
@@ -53,28 +53,28 @@ document.addEventListener("click", (event) => {
 const shots = {
   boards: {
     src: "shots/board-light.png",
-    alt: "Khaoyu Note board in light mode with cards and comments",
-    title: "Khaoyu Note - Boards",
+    alt: "Khaoyu Board board in light mode with cards and comments",
+    title: "Khaoyu Board - Boards",
   },
   welcome: {
     src: "shots/welcome-all-tools.png",
-    alt: "Welcome board with the enabled Khaoyu Note card types",
-    title: "Khaoyu Note - Welcome",
+    alt: "Welcome board with the enabled Khaoyu Board card types",
+    title: "Khaoyu Board - Welcome",
   },
   settings: {
     src: "shots/settings-general.png",
-    alt: "Khaoyu Note Settings on the General page",
-    title: "Khaoyu Note - Settings",
+    alt: "Khaoyu Board Settings on the General page",
+    title: "Khaoyu Board - Settings",
   },
   writing: {
     src: "shots/doc-editor.png",
-    alt: "Khaoyu Note document editor",
-    title: "Khaoyu Note - Writing",
+    alt: "Khaoyu Board document editor",
+    title: "Khaoyu Board - Writing",
   },
   drawing: {
     src: "shots/drawing-editor.png",
-    alt: "Khaoyu Note drawing editor",
-    title: "Khaoyu Note - Drawing",
+    alt: "Khaoyu Board drawing editor",
+    title: "Khaoyu Board - Drawing",
   },
 };
 

@@ -1,22 +1,22 @@
 [package]
-name = "khaoyu-note"
+name = "khaoyu-board"
 version = "0.37.2"
 description = "Local-first visual notes and boards"
 edition = "2021"
 rust-version = "1.90"
-default-run = "khaoyu-note"
+default-run = "khaoyu-board"
 
 [lib]
-name = "khaoyu_note_lib"
+name = "khaoyu_board_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
-name = "khaoyu-note"
+name = "khaoyu-board"
 path = "src/main.rs"
 
 [[bin]]
-name = "khaoyu-note-mcp"
-path = "src/bin/khaoyu-note-mcp.rs"
+name = "khaoyu-board-mcp"
+path = "src/bin/khaoyu-board-mcp.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -58,7 +58,7 @@ try {
   const status = await waitForServer();
   check("status endpoint reports web mode", status.mode === "web", status.mode);
   check("status reports host and port", status.host === "127.0.0.1" && status.port === port);
-  check("status points at the SQLite database", String(status.database).endsWith("khaoyu-note.db"), status.database);
+  check("status points at the SQLite database", String(status.database).endsWith("khaoyu-board.db"), status.database);
 
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

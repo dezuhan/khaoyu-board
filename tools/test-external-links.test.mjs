@@ -14,8 +14,8 @@ import {
 } from "../app/web/js/external-links.js";
 
 test("schemes are detected and host:port pairs are not mistaken for schemes", () => {
-  assert.equal(schemeOf("khaoyunote://open?board=welcome"), "khaoyunote");
-  assert.equal(schemeOf("KHAOYUNOTE://open"), "khaoyunote");
+  assert.equal(schemeOf("khaoyuboard://open?board=welcome"), "khaoyuboard");
+  assert.equal(schemeOf("KHAOYUNOTE://open"), "khaoyuboard");
   assert.equal(schemeOf("mailto:someone@example.com"), "mailto");
   assert.equal(schemeOf("file:///home/user/notes.html"), "file");
   assert.equal(schemeOf("https://example.com/page"), "https");
@@ -26,7 +26,7 @@ test("schemes are detected and host:port pairs are not mistaken for schemes", ()
 });
 
 test("link normalisation keeps every explicit scheme intact", () => {
-  const customLink = "khaoyunote://open?board=welcome";
+  const customLink = "khaoyuboard://open?board=welcome";
   assert.equal(normalizeLinkUrl(customLink), customLink);
   assert.equal(normalizeLinkUrl("https://example.com"), "https://example.com");
   assert.equal(normalizeLinkUrl("mailto:someone@example.com"), "mailto:someone@example.com");
@@ -34,12 +34,12 @@ test("link normalisation keeps every explicit scheme intact", () => {
   assert.equal(normalizeLinkUrl("  127.0.0.1:1430/status  "), "https://127.0.0.1:1430/status");
   // Cards written by older builds may carry an https:// prefix in front of the real scheme.
   assert.equal(
-    normalizeLinkUrl("https://khaoyunote://open?board=welcome"),
-    "khaoyunote://open?board=welcome"
+    normalizeLinkUrl("https://khaoyuboard://open?board=welcome"),
+    "khaoyuboard://open?board=welcome"
   );
   assert.equal(
-    normalizeLinkUrl("http://khaoyunote://open?board=welcome"),
-    "khaoyunote://open?board=welcome"
+    normalizeLinkUrl("http://khaoyuboard://open?board=welcome"),
+    "khaoyuboard://open?board=welcome"
   );
   assert.equal(normalizeLinkUrl("https://example.com:8080/path"), "https://example.com:8080/path");
   assert.equal(normalizeLinkUrl(""), "");
@@ -52,8 +52,8 @@ test("classification marks web, custom and blocked links", () => {
   assert.equal(web.web, true);
   assert.equal(web.blocked, false);
 
-  const custom = classifyLink("khaoyunote://open?board=welcome");
-  assert.equal(custom.scheme, "khaoyunote");
+  const custom = classifyLink("khaoyuboard://open?board=welcome");
+  assert.equal(custom.scheme, "khaoyuboard");
   assert.equal(custom.web, false);
   assert.equal(custom.blocked, false);
 
@@ -63,19 +63,19 @@ test("classification marks web, custom and blocked links", () => {
 });
 
 test("link cards label custom schemes by scheme instead of a fake hostname", () => {
-  assert.equal(linkDisplayDomain("khaoyunote://open?board=welcome"), "khaoyunote");
+  assert.equal(linkDisplayDomain("khaoyuboard://open?board=welcome"), "khaoyuboard");
   assert.equal(linkDisplayDomain("https://www.example.com/page"), "example.com");
   assert.equal(linkDisplayDomain("example.com"), "example.com");
 });
 
 test("scheme validation and the default allowlist are stable", () => {
-  assert.ok(isValidScheme("khaoyunote"));
+  assert.ok(isValidScheme("khaoyuboard"));
   assert.ok(isValidScheme("ms-word"));
   assert.ok(isValidScheme("vscode"));
   assert.ok(!isValidScheme(""));
   assert.ok(!isValidScheme("bad scheme"));
-  assert.ok(!isValidScheme(":khaoyunote"));
+  assert.ok(!isValidScheme(":khaoyuboard"));
   for (const scheme of BLOCKED_SCHEMES) assert.ok(isBlockedScheme(scheme), scheme);
-  assert.ok(!isBlockedScheme("khaoyunote"));
+  assert.ok(!isBlockedScheme("khaoyuboard"));
   assert.deepEqual(DEFAULT_ALLOWED_SCHEMES, ["http", "https", "mailto"]);
 });

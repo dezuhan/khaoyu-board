@@ -187,7 +187,7 @@ export async function openExternal(url) {
   return null;
 }
 
-/// Collect a `khaoyunote://` link that the OS delivered before the webview was ready.
+/// Collect a `khaoyuboard://` link that the OS delivered before the webview was ready.
 export async function takePendingDeepLink() {
   if (!hasTauri) return null;
   return invoke("take_pending_deep_link");

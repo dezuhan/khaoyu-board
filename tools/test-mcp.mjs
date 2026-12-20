@@ -1,4 +1,4 @@
-// Smoke test for the MCP server: spawns khaoyu-note-mcp against a temporary database
+// Smoke test for the MCP server: spawns khaoyu-board-mcp against a temporary database
 // and exercises the tools over newline-delimited JSON-RPC on stdio.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageVersion = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
-const binaryName = process.platform === "win32" ? "khaoyu-note-mcp.exe" : "khaoyu-note-mcp";
+const binaryName = process.platform === "win32" ? "khaoyu-board-mcp.exe" : "khaoyu-board-mcp";
 const candidates = [
   process.argv[2],
   path.join(root, "app", "src-tauri", "target", "debug", binaryName),
@@ -94,7 +94,7 @@ try {
     capabilities: {},
     clientInfo: { name: "mcp-smoke-test", version: "1.0.0" },
   });
-  check("initialize returns server info", init.result?.serverInfo?.name === "khaoyu-note", JSON.stringify(init.result?.serverInfo));
+  check("initialize returns server info", init.result?.serverInfo?.name === "khaoyu-board", JSON.stringify(init.result?.serverInfo));
   check(
     "MCP version matches the app version",
     init.result?.serverInfo?.version === packageVersion,

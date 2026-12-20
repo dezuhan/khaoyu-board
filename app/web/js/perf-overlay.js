@@ -154,7 +154,7 @@ function stop() {
 function report() {
   const s = stats();
   return [
-    `Khaoyu Note performance report`,
+    `Khaoyu Board performance report`,
     `when: ${new Date().toISOString()}`,
     `fps: ${s.fps}`,
     `frame ms: median ${s.median}, p90 ${s.p90}, p99 ${s.p99}, worst ${s.worst}`,

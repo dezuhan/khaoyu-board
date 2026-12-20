@@ -1,6 +1,6 @@
 param(
     [string]$Out = (Join-Path $PSScriptRoot '..\shots\app.png'),
-    [string]$ProcessName = 'khaoyu-note'
+    [string]$ProcessName = 'khaoyu-board'
 )
 
 $ErrorActionPreference = 'Stop'
