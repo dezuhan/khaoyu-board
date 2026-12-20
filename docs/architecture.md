@@ -472,7 +472,7 @@ guard stay in one place.
 A configuration-only DSH bundle (`dsh-bundle-note-studio-mcp/`, package `@local/note-studio-mcp`) registers the server through `@deepseek-ai/dsh-mcp-client` with `serverName: khaoyu-board`, `transport: stdio` and `failOnStartupError: true`; the binary it points to is published under `%LOCALAPPDATA%\Khaoyu Board` so `cargo clean` cannot break the connection. The app Settings > MCP pane exposes the generic `mcpServers` JSON snippet with a Copy JSON button.
 
 The database directory defaults to `%APPDATA%\com.dezuhan.khaoyuboard` and can be overridden with
-`KHAOYU_NOTE_DB_DIR` (used by `tools/test-mcp.mjs`, which spawns the binary against a temporary
+`KHAOYU_BOARD_DB_DIR` (used by `tools/test-mcp.mjs`, which spawns the binary against a temporary
 folder).
 
 ## Board pages

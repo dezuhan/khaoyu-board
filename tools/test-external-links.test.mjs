@@ -15,7 +15,7 @@ import {
 
 test("schemes are detected and host:port pairs are not mistaken for schemes", () => {
   assert.equal(schemeOf("khaoyuboard://open?board=welcome"), "khaoyuboard");
-  assert.equal(schemeOf("KHAOYUNOTE://open"), "khaoyuboard");
+  assert.equal(schemeOf("KHAOYUBOARD://open"), "khaoyuboard");
   assert.equal(schemeOf("mailto:someone@example.com"), "mailto");
   assert.equal(schemeOf("file:///home/user/notes.html"), "file");
   assert.equal(schemeOf("https://example.com/page"), "https");

@@ -280,7 +280,7 @@ source tree but are disabled in this build; the app ships local boards only.
 - **Open folder** now calls a dedicated `open_folder` command that validates the backup path and uses
   the OS file manager: Explorer, Finder or `xdg-open` (Nautilus/Dolphin/other default).
 - Desktop backups now fall back to `<app data>/backups` when `Documents/Khaoyu Board Backups` is not
-  writable, and honor `KHAOYU_NOTE_BACKUP_DIR`. This fixes Backup now / Export ZIP / Export database
+  writable, and honor `KHAOYU_BOARD_BACKUP_DIR`. This fixes Backup now / Export ZIP / Export database
   failures in sandboxed or read-only Documents directories.
 - Settings > Backup has a **Database and migration** section: **Export database** streams a ZIP
   snapshot on the web host and writes one in the desktop app; desktop **Import database** restores a

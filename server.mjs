@@ -44,11 +44,11 @@ function defaultDataDir() {
   return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "com.dezuhan.khaoyuboard");
 }
 
-const DATA_DIR = process.env.KHAOYU_NOTE_DB_DIR || defaultDataDir();
+const DATA_DIR = process.env.KHAOYU_BOARD_DB_DIR || defaultDataDir();
 const DB_PATH = path.join(DATA_DIR, DB_FILE);
 const ASSETS_DIR = path.join(DATA_DIR, "assets");
 const BACKUP_DIR =
-  process.env.KHAOYU_NOTE_BACKUP_DIR ||
+  process.env.KHAOYU_BOARD_BACKUP_DIR ||
   path.join(os.homedir(), "Documents", "Khaoyu Board Backups");
 fs.mkdirSync(ASSETS_DIR, { recursive: true });
 

@@ -139,7 +139,7 @@ cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\
       DeepSeek Harness bundle in <code>dsh-bundle-note-studio-mcp/</code>.</p>
       <h3>Database folder</h3>
       <p>The default is <code>%APPDATA%\\com.dezuhan.khaoyuboard</code>. Set
-      <code>KHAOYU_NOTE_DB_DIR</code> to point the server at another folder for portable setups or
+      <code>KHAOYU_BOARD_DB_DIR</code> to point the server at another folder for portable setups or
       isolated test runs.</p>
     `,
   },
@@ -262,7 +262,7 @@ cmd /c "call ""C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\
         overwrite silently.</li>
         <li>If the desktop build cannot reach <code>http://localhost</code>, rebuild the app so the
         current CSP applies.</li>
-        <li>If the browser build shows the wrong database, check the <code>KHAOYU_NOTE_DB_DIR</code>
+        <li>If the browser build shows the wrong database, check the <code>KHAOYU_BOARD_DB_DIR</code>
         folder and the database path reported by /status.</li>
       </ul>
       <h3>Checks</h3>

@@ -28,7 +28,7 @@ function check(name, condition, detail = "") {
 }
 const server = spawn(process.execPath, [path.join(root, "server.mjs")], {
   cwd: root,
-  env: { ...process.env, KHAOYU_NOTE_DB_DIR: dataDir, KHAOYU_WEB_PORT: String(port), KHAOYU_WEB_HOST: "127.0.0.1" },
+  env: { ...process.env, KHAOYU_BOARD_DB_DIR: dataDir, KHAOYU_WEB_PORT: String(port), KHAOYU_WEB_HOST: "127.0.0.1" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverLog = "";

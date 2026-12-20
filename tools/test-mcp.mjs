@@ -33,7 +33,7 @@ function check(name, condition, detail = "") {
 }
 
 const proc = spawn(exe, [], {
-  env: { ...process.env, KHAOYU_NOTE_DB_DIR: dataDir },
+  env: { ...process.env, KHAOYU_BOARD_DB_DIR: dataDir },
   stdio: ["pipe", "pipe", "pipe"],
 });
 

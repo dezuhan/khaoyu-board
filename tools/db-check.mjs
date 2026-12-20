@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 
 const dataDir =
-  process.env.KHAOYU_NOTE_DB_DIR ||
+  process.env.KHAOYU_BOARD_DB_DIR ||
   path.join(process.env.APPDATA, "com.dezuhan.khaoyuboard");
 const dbPath = process.argv[2] || path.join(dataDir, "khaoyu-board.db");
 const setKey = process.argv[3];

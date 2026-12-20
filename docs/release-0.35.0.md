@@ -17,7 +17,7 @@ simplified kanban containers, portable database export and Linux/Windows/macOS p
 - **Database tools**: export a database ZIP from desktop or the web host, restore on desktop with a
   native folder picker, and inspect Database/Assets/Total project size in Settings > About.
 - **Safer backups**: desktop backups fall back to the app data directory when Documents is not
-  writable; `KHAOYU_NOTE_BACKUP_DIR` is supported.
+  writable; `KHAOYU_BOARD_BACKUP_DIR` is supported.
 - **Linux fixes**: WebKitGTK transform zoom keeps text and cards aligned at low zoom, stray board text
   selection is cleared, and page zoom no longer diverges from Windows.
 

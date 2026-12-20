@@ -6,7 +6,7 @@
 //   khaoyu-board-mcp.exe
 //
 // The database directory defaults to %APPDATA%\com.dezuhan.khaoyuboard and can be overridden with
-// the KHAOYU_NOTE_DB_DIR environment variable (used by the tests, and useful for portable setups).
+// the KHAOYU_BOARD_DB_DIR environment variable (used by the tests, and useful for portable setups).
 //
 // Transport: newline-delimited JSON-RPC 2.0 on stdin/stdout; logs go to stderr only.
 
@@ -28,7 +28,7 @@ const CARD_TYPES: [&str; 16] = [
 
 fn main() {
     let root = data_root();
-    if std::env::var("KHAOYU_NOTE_DB_DIR").is_err() {
+    if std::env::var("KHAOYU_BOARD_DB_DIR").is_err() {
         if let Err(error) = migrate_legacy_data_dir(&root) {
             eprintln!("khaoyu-board-mcp: cannot migrate the data folder: {error}");
             std::process::exit(1);
@@ -779,7 +779,7 @@ fn tool_list_comments(conn: &Connection, args: &Value) -> Result<Value, String> 
 // ------------------------------------------------------------------ helpers
 
 fn data_root() -> PathBuf {
-    if let Ok(dir) = std::env::var("KHAOYU_NOTE_DB_DIR") {
+    if let Ok(dir) = std::env::var("KHAOYU_BOARD_DB_DIR") {
         return PathBuf::from(dir);
     }
     // Match the platform app-data directory Tauri uses for the desktop app, so the MCP server opens

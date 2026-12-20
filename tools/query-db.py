@@ -1,7 +1,7 @@
 import os
 import sqlite3
 
-data_dir = os.environ.get("KHAOYU_NOTE_DB_DIR") or os.path.join(
+data_dir = os.environ.get("KHAOYU_BOARD_DB_DIR") or os.path.join(
     os.environ["APPDATA"], "com.dezuhan.khaoyuboard"
 )
 path = os.path.join(data_dir, "khaoyu-board.db")

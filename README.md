@@ -14,9 +14,9 @@ product.
 Version 0.37.2 local-first builds:
 
 - Windows: `Khaoyu Board_0.37.2_x64-setup.exe` (NSIS) or `Khaoyu Board_0.37.2_x64_en-US.msi`
-- Linux: `Khaoyu.Note_0.37.2_amd64.deb`, `Khaoyu.Note_0.37.2_amd64.AppImage` or
-  `Khaoyu.Note-0.37.2-1.x86_64.rpm`
-- macOS: `Khaoyu.Note_0.37.2_universal.dmg`
+- Linux: `Khaoyu.Board_0.37.2_amd64.deb`, `Khaoyu.Board_0.37.2_amd64.AppImage` or
+  `Khaoyu.Board-0.37.2-1.x86_64.rpm`
+- macOS: `Khaoyu.Board_0.37.2_universal.dmg`
 
 The `Desktop builds` workflow (`.github/workflows/desktop-build.yml`) builds every target on a native
 runner, so x64 and arm64 are produced without cross-compilation:
@@ -92,7 +92,7 @@ app shows the resolved binary path and a copyable client configuration.
 The database directory matches the app's app-data folder:
 `%APPDATA%\com.dezuhan.khaoyuboard` on Windows,
 `$XDG_DATA_HOME/com.dezuhan.khaoyuboard` (usually `~/.local/share/com.dezuhan.khaoyuboard`) on Linux,
-and `~/Library/Application Support/com.dezuhan.khaoyuboard` on macOS. Set `KHAOYU_NOTE_DB_DIR` to use
+and `~/Library/Application Support/com.dezuhan.khaoyuboard` on macOS. Set `KHAOYU_BOARD_DB_DIR` to use
 another folder.
 
 ## Community

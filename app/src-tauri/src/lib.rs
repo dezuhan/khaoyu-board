@@ -1692,7 +1692,7 @@ fn store_asset_from_path(app: tauri::AppHandle, path: String) -> Result<String, 
 }
 
 fn backup_base_dir(app: &tauri::AppHandle, data_root: &Path) -> Result<PathBuf, String> {
-    if let Ok(configured) = std::env::var("KHAOYU_NOTE_BACKUP_DIR") {
+    if let Ok(configured) = std::env::var("KHAOYU_BOARD_BACKUP_DIR") {
         let configured = configured.trim();
         if !configured.is_empty() {
             let path = PathBuf::from(configured);
@@ -4071,7 +4071,7 @@ mod tests {
         assert_eq!(valid.board_id.as_deref(), Some("b_vmlspxibnvr"));
         assert!(valid.error.is_none());
 
-        let upper = parse_deep_link("KHAOYUNOTE://open?board=b_abc123");
+        let upper = parse_deep_link("KHAOYUBOARD://open?board=b_abc123");
         assert_eq!(upper.board_id.as_deref(), Some("b_abc123"));
 
         // Wrong scheme, wrong action, unknown/duplicate parameters and remote-session parameters

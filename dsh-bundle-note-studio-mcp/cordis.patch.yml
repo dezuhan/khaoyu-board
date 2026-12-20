@@ -1,8 +1,8 @@
 - insert:
-    - id: mcp-khaoyu-note
+    - id: mcp-khaoyu-board
       name: '@deepseek-ai/dsh-mcp-client'
       config:
-        serverName: khaoyu-note
+        serverName: khaoyu-board
         transport: stdio
-        command: 'C:\Program Files\Khaoyu Note\khaoyu-note-mcp.exe'
+        command: 'C:\Program Files\Khaoyu Board\khaoyu-board-mcp.exe'
         failOnStartupError: true

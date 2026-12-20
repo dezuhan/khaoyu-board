@@ -175,13 +175,13 @@ jobs:
             packaging/flatpak/com.dezuhan.khaoyuboard.yml
           version="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
           flatpak build-bundle packaging/flatpak/repo \
-            "Khaoyu-Note_${version}_amd64.flatpak" com.dezuhan.khaoyuboard
+            "Khaoyu-Board_${version}_amd64.flatpak" com.dezuhan.khaoyuboard
 
       - name: Upload Flatpak
         uses: actions/upload-artifact@v7.0.2
         with:
           name: khaoyu-board-linux-flatpak
-          path: Khaoyu-Note_*.flatpak
+          path: Khaoyu-Board_*.flatpak
           if-no-files-found: error
           retention-days: 14
 
