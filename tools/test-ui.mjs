@@ -2630,6 +2630,83 @@ await page.waitForTimeout(200);
 check("Zoom buttons change zoom", (await page.locator("#zoom-label").innerText()) !== zoomBefore);
 await page.click('.mn-zoom-btn[data-zoom="reset"]');
 
+// Middle-mouse drag pans immediately after Ctrl+wheel zoom, and held Ctrl+wheel never skips.
+const panStart = await emptyPoint(-180, -180);
+const viewBeforeZoomPan = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y, zoom: s.state.view.zoom }))
+);
+await page.mouse.move(panStart.x, panStart.y);
+await page.keyboard.down("Control");
+await page.mouse.wheel(0, -180);
+await page.keyboard.up("Control");
+// Hold Ctrl continuously across pauses over a card and verify every wheel zoom registers without
+// triggering a premature settle swap or losing the wheel target.
+const cardZoomBox = await page.locator(".mn-card").first().boundingBox();
+if (cardZoomBox) {
+  await page.mouse.move(cardZoomBox.x + cardZoomBox.width / 2, cardZoomBox.y + cardZoomBox.height / 2);
+}
+await page.keyboard.down("Control");
+const zoomHeldStart = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(320);
+const zoomHeldFirst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(40);
+const zoomHeldSecond = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.keyboard.up("Control");
+check(
+  "Held Ctrl+wheel over a card never skips after pausing",
+  zoomHeldFirst > zoomHeldStart + 0.05 && zoomHeldSecond > zoomHeldFirst + 0.05,
+  `${zoomHeldStart.toFixed(2)} -> ${zoomHeldFirst.toFixed(2)} -> ${zoomHeldSecond.toFixed(2)}`
+);
+// Wait into the 80ms settle window after releasing Ctrl, then zoom twice in a row and verify
+// neither wheel zoom is dropped.
+await page.mouse.move(panStart.x, panStart.y);
+await page.waitForTimeout(85);
+const zoomBeforeBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.keyboard.down("Control");
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(35);
+const zoomAfterFirstBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.keyboard.up("Control");
+await page.waitForTimeout(35);
+const zoomAfterSecondBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+check(
+  "Consecutive Ctrl+wheel zooms during settle do not skip",
+  zoomAfterFirstBurst > zoomBeforeBurst + 0.05 && zoomAfterSecondBurst > zoomAfterFirstBurst + 0.05,
+  `${zoomBeforeBurst.toFixed(2)} -> ${zoomAfterFirstBurst.toFixed(2)} -> ${zoomAfterSecondBurst.toFixed(2)}`
+);
+// Wait into the settle swap again, then middle-drag immediately.
+await page.waitForTimeout(85);
+const viewAfterWheelZoom = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y }))
+);
+await page.mouse.down({ button: "middle" });
+await page.mouse.move(panStart.x + 90, panStart.y + 60, { steps: 6 });
+await page.mouse.up({ button: "middle" });
+await page.waitForTimeout(220);
+const viewAfterMiddlePan = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y }))
+);
+check(
+  "Middle-mouse drag registers immediately after Ctrl+wheel zoom",
+  Math.abs(viewAfterMiddlePan.x - (viewAfterWheelZoom.x + 90)) < 5 &&
+    Math.abs(viewAfterMiddlePan.y - (viewAfterWheelZoom.y + 60)) < 5,
+  `${Math.round(viewAfterWheelZoom.x)},${Math.round(viewAfterWheelZoom.y)} -> ${Math.round(viewAfterMiddlePan.x)},${Math.round(viewAfterMiddlePan.y)}`
+);
+await page.evaluate((view) =>
+  import("./js/store.js").then(async (s) => {
+    const r = await import("./js/render.js");
+    s.state.view.x = view.x;
+    s.state.view.y = view.y;
+    s.state.view.zoom = view.zoom;
+    s.notify("view");
+    r.renderView();
+  }),
+  viewBeforeZoomPan
+);
+
 const menuPoint = await emptyPoint(-260, -260);
 await page.mouse.click(menuPoint.x, menuPoint.y, { button: "right" });
 await page.waitForTimeout(250);

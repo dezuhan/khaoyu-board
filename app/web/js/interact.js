@@ -36,8 +36,10 @@ import {
   render,
   renderConnections,
   renderView,
+  resumeViewSettle,
   sanitizeHtml,
   setEditable,
+  suspendViewSettle,
   syncCardHeight,
   worldPointFromEvent,
   zIndexFor,
@@ -73,6 +75,7 @@ let viewportEl = null;
 let cardsEl = null;
 let gesture = null;
 let spaceHeld = false;
+let ignoreMiddleUntilRelease = false;
 let dragUI = null;
 let dragEndedAt = 0;
 
@@ -87,15 +90,18 @@ export function initInteractions(refs) {
   viewportEl = refs.viewport;
   cardsEl = refs.cards;
 
+  // Capture middle-mouse and Space+left pan at window level so retargeted/detached DOM nodes or
+  // child controls inside cards never swallow pan startup.
+  window.addEventListener("pointerdown", onWindowPointerDown, true);
   viewportEl.addEventListener("pointerdown", onPointerDown);
-  // GTK/WebKitGTK pastes the primary selection on middle click in editable fields. The board uses
-  // middle drag for panning, so keep that gesture on the canvas but suppress the implicit paste in
-  // text fields (Ubuntu enables primary-selection paste by default).
+  // Prevent Windows Chromium/WebView2 middle-click autoscroll on the board, and suppress
+  // GTK/WebKitGTK primary-selection paste on middle click in editable fields.
   document.addEventListener(
     "mousedown",
     (event) => {
       if (event.button !== 1) return;
       if (
+        (eventTargetsViewport(event) && !event.target?.closest?.(".mn-zoom")) ||
         event.target?.closest?.(
           'input, textarea, [contenteditable="true"], [contenteditable=""]'
         )
@@ -105,10 +111,23 @@ export function initInteractions(refs) {
     },
     true
   );
+  window.addEventListener(
+    "auxclick",
+    (event) => {
+      if (event.button === 1 && eventTargetsViewport(event)) event.preventDefault();
+    },
+    true
+  );
   viewportEl.addEventListener("mousedown", onViewportMouseDown);
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
-  viewportEl.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("pointercancel", onPointerCancel);
+  // Register a global non-passive capturing wheel listener on window so Chromium sets its
+  // document-wide blocking wheel handler. Attaching only to #viewport leaves cards/inputs inside
+  // the 0x0 transformed #world layer vulnerable to compositor wheel-latching drops on Ctrl+wheel.
+  window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+  window.addEventListener("keydown", onZoomModifierKeyDown, true);
+  window.addEventListener("keyup", onZoomModifierKeyUp, true);
   viewportEl.addEventListener("dblclick", onViewportDblClick);
   cardsEl.addEventListener("dblclick", onCardDblClick);
   cardsEl.addEventListener("input", onInput);
@@ -127,11 +146,17 @@ export function initInteractions(refs) {
   window.addEventListener("keyup", onWindowKeyUp);
   window.addEventListener("blur", () => {
     spaceHeld = false;
+    ignoreMiddleUntilRelease = false;
     viewportEl.classList.remove("is-space");
+    resumeViewSettle("ctrl", 80);
+    cancelActiveGesture();
     saveNow();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) saveNow();
+    if (document.hidden) {
+      resumeViewSettle("ctrl", 80);
+      saveNow();
+    }
   });
 
   document.addEventListener("pointerdown", (event) => {
@@ -283,16 +308,37 @@ function onViewportMouseDown(event) {
   }
 }
 
-function onPointerDown(event) {
-  if (!state.board) return;
-  if (state.readOnly) {
-    if (event.button === 1 || (event.button === 0 && spaceHeld)) {
-      event.preventDefault();
-      beginPan(event);
+function onWindowPointerDown(event) {
+  if (event.button === 1) {
+    if (!state.board || !eventTargetsViewport(event) || event.target?.closest?.(".mn-zoom")) {
+      ignoreMiddleUntilRelease = true;
+      return;
     }
+    ignoreMiddleUntilRelease = false;
+    event.preventDefault();
+    event.stopPropagation();
+    beginPan(event);
     return;
   }
+  if (event.button === 0 && spaceHeld) {
+    if (!state.board || !eventTargetsViewport(event) || event.target?.closest?.(".mn-zoom")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    beginPan(event);
+  }
+}
+
+function onPointerDown(event) {
+  if (!state.board) return;
   if (event.target.closest(".mn-zoom")) return;
+  // Middle-drag and Space+drag pan are handled in capture phase on window; keep a fallback here
+  // in case a synthetic event is dispatched directly on viewportEl.
+  if (event.button === 1 || (event.button === 0 && spaceHeld)) {
+    event.preventDefault();
+    beginPan(event);
+    return;
+  }
+  if (state.readOnly) return;
   if (pointerOnScrollbar(event)) return;
   // Overlay scrollbars (WebView2) do not take layout space, so reserve the edge strip for them
   // instead of starting a card drag on the thumb.
@@ -347,12 +393,6 @@ function onPointerDown(event) {
 
   const cardEl = event.target.closest(".mn-card");
   const card = cardEl ? getCard(state.board, cardEl.dataset.id) : null;
-
-  if (event.button === 1 || (event.button === 0 && spaceHeld)) {
-    event.preventDefault();
-    beginPan(event);
-    return;
-  }
 
   if (card) {
     const isResize =
@@ -422,9 +462,33 @@ function onPointerDown(event) {
   }
 }
 
+function releasePanCapture(pointerId) {
+  if (typeof pointerId !== "number" || !viewportEl) return;
+  try {
+    if (viewportEl.hasPointerCapture?.(pointerId)) {
+      viewportEl.releasePointerCapture(pointerId);
+    }
+  } catch {
+    /* capture may already have been released */
+  }
+}
+
 function beginPan(event) {
+  if (gesture) cancelActiveGesture();
+  flushWheelView();
+  suspendViewSettle();
+  let pointerId = null;
+  if (typeof event.pointerId === "number") {
+    try {
+      viewportEl.setPointerCapture(event.pointerId);
+      pointerId = event.pointerId;
+    } catch {
+      /* synthetic pointer events without an active pointer id */
+    }
+  }
   gesture = {
     type: "pan",
+    pointerId,
     startX: event.clientX,
     startY: event.clientY,
     viewX: state.view.x,
@@ -434,6 +498,7 @@ function beginPan(event) {
 }
 
 function beginDrag(card, event) {
+  suspendViewSettle();
   const start = worldOf(event);
   const ids = state.selection.has(card.id) ? [...state.selection] : [card.id];
   checkpoint();
@@ -488,6 +553,7 @@ function beginDrag(card, event) {
 }
 
 function beginResize(card, event) {
+  suspendViewSettle();
   checkpoint();
   const handle = event.target.closest('[data-role="resize"]')?.dataset.handle || "se";
   if (card.type === "section") {
@@ -518,6 +584,7 @@ function beginResize(card, event) {
 }
 
 function beginColumnResize(card, index, event) {
+  suspendViewSettle();
   const count = Math.max(1, card.cells?.[0]?.length || 0);
   const fallback = Math.max(60, (card.w - 4) / count);
   const widths =
@@ -537,6 +604,7 @@ function beginColumnResize(card, index, event) {
 }
 
 function beginMarquee(event) {
+  suspendViewSettle();
   const rect = viewportEl.getBoundingClientRect();
   const el = document.createElement("div");
   el.className = "mn-marquee";
@@ -553,7 +621,26 @@ function beginMarquee(event) {
 }
 
 function onPointerMove(event) {
-  if (!gesture) return;
+  const hasButtons = typeof event.buttons === "number";
+  if (hasButtons && (event.buttons & 4) === 0) {
+    ignoreMiddleUntilRelease = false;
+  }
+  if (!gesture) {
+    // Recovery path: if middle mouse is physically held while moving over the board (for example
+    // a chorded button press where Pointer Events fires pointermove instead of pointerdown),
+    // engage panning on the first movement frame rather than dropping the drag.
+    if (
+      state.board &&
+      !ignoreMiddleUntilRelease &&
+      hasButtons &&
+      (event.buttons & 4) !== 0 &&
+      eventTargetsViewport(event) &&
+      !event.target?.closest?.(".mn-zoom")
+    ) {
+      beginPan(event);
+    }
+    return;
+  }
   switch (gesture.type) {
     case "draw": {
       const point = worldOf(event);
@@ -568,6 +655,10 @@ function onPointerMove(event) {
       break;
     }
     case "pan": {
+      if (event.pointerType === "mouse" && hasButtons && (event.buttons & 5) === 0) {
+        onPointerUp({ button: 1 });
+        return;
+      }
       state.view.x = gesture.viewX + (event.clientX - gesture.startX);
       state.view.y = gesture.viewY + (event.clientY - gesture.startY);
       notify("view");
@@ -913,24 +1004,81 @@ function syncColumnChildren() {
   }
 }
 
+function onPointerCancel() {
+  ignoreMiddleUntilRelease = false;
+  cancelActiveGesture();
+}
+
+function cancelActiveGesture() {
+  if (!gesture) {
+    resumeViewSettle();
+    return;
+  }
+  const current = gesture;
+  gesture = null;
+  releasePanCapture(current.pointerId);
+  viewportEl?.classList.remove("is-panning", "is-resizing", "is-kanban-dragging");
+  if (viewportEl) viewportEl.style.cursor = "";
+  if (current.type === "draw") {
+    current.svg?.remove();
+  } else if (current.type === "marquee") {
+    current.el?.remove();
+  } else if (current.type === "drag") {
+    clearDragIndicators();
+    for (const id of current.ids || []) {
+      clearDragOffset(id);
+      const card = getCard(state.board, id);
+      const el = cardElement(id);
+      if (el) {
+        el.classList.remove("is-dragging");
+        if (card) el.style.zIndex = String(zIndexFor(card));
+      }
+    }
+    for (const id of current.descendants || []) clearDragOffset(id);
+  } else if (current.type === "line") {
+    const connections = state.board?.connections || [];
+    const index = connections.indexOf(current.draft);
+    if (index >= 0) connections.splice(index, 1);
+    renderConnections();
+  } else if (current.type === "kanban-item") {
+    current.ghost?.remove();
+    current.row?.classList.remove("is-dragging-kanban");
+    current.line?.remove();
+    viewportEl
+      ?.querySelectorAll(".mn-kanban-col.is-kanban-target")
+      .forEach((el) => el.classList.remove("is-kanban-target"));
+  } else if (current.type === "todo-item") {
+    current.ghost?.remove();
+    current.row?.classList.remove("is-dragging-todo");
+    current.line?.remove();
+  }
+  resumeViewSettle();
+}
+
 function onPointerUp(event) {
+  if (!event || event.button === 1) ignoreMiddleUntilRelease = false;
   if (!gesture) return;
+  if (gesture.type === "pan" && event && event.button !== 1 && event.button !== 0) return;
   if (gesture.type === "kanban-item") {
     const current = gesture;
     gesture = null;
     finishKanbanItemDrag(current);
+    resumeViewSettle();
     return;
   }
   if (gesture.type === "todo-item") {
     const current = gesture;
     gesture = null;
     finishTodoItemDrag(current);
+    resumeViewSettle();
     return;
   }
   const current = gesture;
   gesture = null;
+  releasePanCapture(current.pointerId);
   viewportEl.classList.remove("is-panning", "is-resizing");
   viewportEl.style.cursor = "";
+  resumeViewSettle();
 
   if (current.type === "draw") {
     finishFreehand(current);
@@ -1526,26 +1674,86 @@ let wheelFrame = 0;
 let wheelPan = null;
 let wheelZoom = null;
 
+function onZoomModifierKeyDown(event) {
+  if (event.key === "Control" || event.key === "Meta") {
+    suspendViewSettle("ctrl");
+  }
+}
+
+function onZoomModifierKeyUp(event) {
+  if ((event.key === "Control" || event.key === "Meta") && !event.ctrlKey && !event.metaKey) {
+    resumeViewSettle("ctrl", 80);
+  }
+}
+
+function eventTargetsViewport(event) {
+  if (!viewportEl) return false;
+  const appEl = document.getElementById("app");
+  if (appEl?.hidden) return false;
+  const target = event.target instanceof Node ? event.target : null;
+  if (target && viewportEl.contains(target)) return true;
+  // If a hovered card was replaced or input was retargeted under a stationary cursor, Chromium
+  // can target document/html/body. Recover via viewport geometry unless an overlay sits on top.
+  if (
+    target &&
+    target !== document &&
+    target !== document.documentElement &&
+    target !== document.body
+  ) {
+    return false;
+  }
+  const rect = viewportEl.getBoundingClientRect();
+  if (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  ) {
+    return false;
+  }
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  if (!hit) return true;
+  return viewportEl.contains(hit) || hit === document.documentElement || hit === document.body;
+}
+
+function wheelPixels(delta, mode) {
+  if (mode === 1) return delta * 32;
+  if (mode === 2) return delta * 400;
+  return delta;
+}
+
 function onWheel(event) {
-  if (!state.board) return;
+  if (!state.board || !eventTargetsViewport(event)) return;
   if (event.ctrlKey || event.metaKey) {
-    // Ctrl/⌘ + wheel is the board zoom gesture, even over an inner scroller.
-    const rect = viewportEl.getBoundingClientRect();
+    // Ctrl/⌘ + wheel is the board zoom gesture, even over cards, text inputs or inner scrollers.
     event.preventDefault();
+    event.stopPropagation();
+    const deltaY = wheelPixels(event.deltaY, event.deltaMode);
+    if (!deltaY) return;
+    beginViewGesture();
+    const rect = viewportEl.getBoundingClientRect();
     if (!wheelZoom) wheelZoom = { factor: 1, px: 0, py: 0 };
-    wheelZoom.factor *= Math.exp(-event.deltaY * 0.0022);
+    wheelZoom.factor *= Math.exp(-deltaY * 0.0022);
     wheelZoom.px = event.clientX - rect.left;
     wheelZoom.py = event.clientY - rect.top;
     if (!wheelFrame) wheelFrame = requestAnimationFrame(applyWheelView);
     return;
   }
+  resumeViewSettle("ctrl");
   // A card content that can still scroll takes the wheel; the board only pans once it cannot.
-  if (scrollableAncestor(event.target, event.deltaX, event.deltaY)) return;
+  const target = event.target instanceof Node ? event.target : viewportEl;
+  if (scrollableAncestor(target, event.deltaX, event.deltaY)) return;
   event.preventDefault();
   if (!wheelPan) wheelPan = { dx: 0, dy: 0 };
-  wheelPan.dx -= event.deltaX;
-  wheelPan.dy -= event.deltaY;
+  wheelPan.dx -= wheelPixels(event.deltaX, event.deltaMode);
+  wheelPan.dy -= wheelPixels(event.deltaY, event.deltaMode);
   if (!wheelFrame) wheelFrame = requestAnimationFrame(applyWheelView);
+}
+
+function flushWheelView() {
+  if (!wheelFrame) return;
+  cancelAnimationFrame(wheelFrame);
+  applyWheelView();
 }
 
 function applyWheelView() {
@@ -1555,6 +1763,8 @@ function applyWheelView() {
   wheelPan = null;
   wheelZoom = null;
   if (!state.board) return;
+  const prevX = state.view.x;
+  const prevY = state.view.y;
   if (pan) {
     state.view.x += pan.dx;
     state.view.y += pan.dy;
@@ -1567,6 +1777,10 @@ function applyWheelView() {
     state.view.x = zoomStep.px - worldX * zoom;
     state.view.y = zoomStep.py - worldY * zoom;
     beginViewGesture();
+  }
+  if (gesture && gesture.type === "pan") {
+    gesture.viewX += state.view.x - prevX;
+    gesture.viewY += state.view.y - prevY;
   }
   notify("view");
   renderView();
