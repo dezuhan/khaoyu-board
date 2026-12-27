@@ -221,6 +221,11 @@ export async function setSetting(key, value) {
   return null;
 }
 
+export async function setAppZoom(zoom) {
+  if (hasTauri && !hasWeb) return invoke("set_app_zoom", { zoom });
+  return zoom;
+}
+
 export async function restartApp() {
   if (hasTauri) return invoke("restart_app");
   window.location.reload();

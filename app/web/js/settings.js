@@ -54,12 +54,19 @@ export const DEFAULT_TOOL_ORDER = [
   "draw",
 ];
 
+export const APP_ZOOM_LEVELS = [0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+const APP_ZOOM_CHOICES = APP_ZOOM_LEVELS.map((zoom) => [
+  String(zoom),
+  `${Math.round(zoom * 100)}%`,
+]);
+
 export const DEFAULT_SETTINGS = {
   imageInterpolation: "bicubic",
   autoUpdateOpenDocuments: true,
   exportClipboard: false,
   gpuAcceleration: true,
   reduceMotion: false,
+  appZoom: 1,
   gridSize: 24,
   showGrid: true,
   autoBackupDays: 0,
@@ -167,6 +174,14 @@ export async function initSettings() {
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
+  try {
+    const savedZoom = await bridge.getSetting("app_zoom");
+    if (savedZoom != null && savedZoom !== "") {
+      settings.appZoom = normalizeAppZoom(savedZoom);
+    }
+  } catch {
+    /* fall back to ui_settings or default */
+  }
   applyGlobalSettings();
   void loadSystemGraphics();
   void loadStorageStats();
@@ -179,6 +194,56 @@ export async function initSettings() {
 
 export function getSettings() {
   return settings;
+}
+
+export function normalizeAppZoom(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 1;
+  const clamped = Math.min(2, Math.max(0.75, num));
+  return Math.round(clamped * 100) / 100;
+}
+
+export function getAppZoom() {
+  return normalizeAppZoom(settings.appZoom);
+}
+
+function applyAppZoom(zoom) {
+  const normalized = normalizeAppZoom(zoom);
+  document.documentElement.dataset.appZoom = String(normalized);
+  if (bridge.hasTauri && !bridge.hasWeb) {
+    bridge.setAppZoom(normalized).catch(() => {});
+  }
+  return normalized;
+}
+
+export function setAppZoom(zoom) {
+  const normalized = applyAppZoom(zoom);
+  settings.appZoom = normalized;
+  persist();
+  if (overlay && activePage === "appearance" && !query) renderContent();
+  return normalized;
+}
+
+export function stepAppZoom(direction) {
+  const current = getAppZoom();
+  if (direction > 0) {
+    const next =
+      APP_ZOOM_LEVELS.find((level) => level > current + 0.001) ??
+      APP_ZOOM_LEVELS[APP_ZOOM_LEVELS.length - 1];
+    return setAppZoom(next);
+  }
+  if (direction < 0) {
+    let previous = APP_ZOOM_LEVELS[0];
+    for (const level of APP_ZOOM_LEVELS) {
+      if (level < current - 0.001) previous = level;
+    }
+    return setAppZoom(previous);
+  }
+  return setAppZoom(1);
+}
+
+export function resetAppZoom() {
+  return setAppZoom(1);
 }
 
 export function saveToolOrder(order) {
@@ -212,6 +277,7 @@ export function applyGlobalSettings() {
     "--mn-font-code",
     FONT_STACKS[settings.codeFont] || FONT_STACKS[DEFAULT_SETTINGS.codeFont]
   );
+  applyAppZoom(settings.appZoom);
 }
 
 export function closeSettingsPage() {
@@ -477,6 +543,19 @@ function pages() {
             applyGlobalSettings();
           },
         },
+        {
+          type: "select",
+          label: t("appearance.appZoom"),
+          key: "appZoom",
+          value: String(getAppZoom()),
+          options: APP_ZOOM_CHOICES,
+          onChange: (value) => {
+            setAppZoom(Number(value));
+          },
+        },
+        ...(!(bridge.hasTauri && !bridge.hasWeb)
+          ? [note(t("appearance.appZoomBrowserNote"))]
+          : []),
         toggle(t("appearance.reduceMotion"), "reduceMotion", () => applyGlobalSettings()),
         note(t("appearance.canvas")),
         {

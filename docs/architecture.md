@@ -287,14 +287,18 @@ same rule, so a trashed or nested board is never chosen just because it is newes
 ## Settings and GPU acceleration
 
 Preferences are stored in the `meta` table (`ui_settings` as one JSON object, plus
-`gpu_acceleration` as its own key). The dialog borrows the Photon preferences structure (dark header,
+`gpu_acceleration` and `app_zoom` as their own keys so the Rust host can read them before creating
+or showing the window). The dialog borrows the Photon preferences structure (dark header,
 search field, category rail, scrolling content pane, Reset and Done) but keeps only what this app
 actually uses: Account (profile picture, first and last name, email, password, Save and Cancel), Server
 (local runtime details plus service connection, passkeys and sharing pages), Backup (back up now,
 export ZIP, open folder), General (language, autosave, clipboard export, image interpolation,
-board export), Appearance (theme, reduce motion, Heading/Body/Code font, grid size, grid visibility,
-zoom reset), Tools (show or hide rail tools), Performance (GPU acceleration), MCP (server path,
-transport, database, copyable client config) and About (version, storage, data folder, board counts).
+board export), Appearance (theme, Heading/Body/Code font, application zoom, reduce motion, grid
+size, grid visibility, board zoom reset), Tools (show or hide rail tools), Performance (GPU
+acceleration), MCP (server path, transport, database, copyable client config) and About (version,
+storage, data folder, board counts). Application zoom scales the entire desktop WebView natively via
+`WebviewWindow::set_zoom` (75%–200%, also reachable from the View menu, Command Palette and
+`Ctrl+Alt+` / `Ctrl+Alt-` / `Ctrl+Alt+0`) while leaving board canvas zoom independent.
 The cosmetic options from the reference window (integrations, scratch disks, plug-ins, units,
 history log) were dropped.
 

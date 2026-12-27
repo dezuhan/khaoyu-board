@@ -3025,6 +3025,67 @@ fn open_external(url: String) -> Result<(), String> {
     shell_open(url.trim())
 }
 
+const APP_ZOOM_MIN: f64 = 0.75;
+const APP_ZOOM_MAX: f64 = 2.0;
+
+fn clamp_app_zoom(zoom: f64) -> f64 {
+    if !zoom.is_finite() {
+        return 1.0;
+    }
+    (zoom.clamp(APP_ZOOM_MIN, APP_ZOOM_MAX) * 100.0).round() / 100.0
+}
+
+fn parse_app_zoom(raw: &str) -> f64 {
+    raw.trim().parse::<f64>().map(clamp_app_zoom).unwrap_or(1.0)
+}
+
+fn saved_app_zoom(conn: &Connection) -> f64 {
+    if let Some(raw) = conn
+        .query_row("SELECT value FROM meta WHERE key = 'app_zoom'", [], |r| {
+            r.get::<_, String>(0)
+        })
+        .optional()
+        .ok()
+        .flatten()
+    {
+        return parse_app_zoom(&raw);
+    }
+    if let Some(raw) = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'ui_settings'",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .optional()
+        .ok()
+        .flatten()
+    {
+        if let Ok(parsed) = serde_json::from_str::<Value>(&raw) {
+            if let Some(zoom) = parsed.get("appZoom").and_then(Value::as_f64) {
+                return clamp_app_zoom(zoom);
+            }
+        }
+    }
+    1.0
+}
+
+#[tauri::command]
+fn set_app_zoom(
+    window: tauri::WebviewWindow,
+    db: State<'_, AppDb>,
+    zoom: f64,
+) -> Result<f64, String> {
+    let clamped = clamp_app_zoom(zoom);
+    window.set_zoom(clamped).map_err(|e| e.to_string())?;
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('app_zoom', ?1)",
+        params![format!("{clamped:.2}")],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(clamped)
+}
+
 fn gpu_enabled(conn: &Connection) -> bool {
     conn.query_row(
         "SELECT value FROM meta WHERE key = 'gpu_acceleration'",
@@ -3327,6 +3388,7 @@ pub fn run() {
             }
             let conn = open_db(app.handle()).expect("failed to open the local SQLite database");
             let gpu = gpu_enabled(&conn);
+            let app_zoom = saved_app_zoom(&conn);
             #[cfg(target_os = "linux")]
             apply_linux_graphics_environment();
             app.manage(AppDb(Mutex::new(conn)));
@@ -3357,9 +3419,9 @@ pub fn run() {
                     builder.additional_browser_args("--disable-gpu --disable-gpu-compositing");
             }
             let window = builder.build()?;
-            // A previously remembered page zoom should not survive a launch; board zoom is stored
-            // separately in the board document.
-            let _ = window.set_zoom(1.0);
+            // Apply the persisted application zoom (100% by default); board canvas zoom is stored
+            // separately in each board document.
+            let _ = window.set_zoom(app_zoom);
             #[cfg(target_os = "linux")]
             {
                 use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt as _, WebViewExt as _};
@@ -3450,6 +3512,7 @@ pub fn run() {
             download_asset,
             get_setting,
             set_setting,
+            set_app_zoom,
             restart_app
         ])
         .run(tauri::generate_context!())
@@ -4123,5 +4186,33 @@ mod tests {
         assert!(deep_link_argument("/usr/bin/khaoyu-board").is_none());
         assert!(deep_link_argument("C:\\Program Files\\Khaoyu Board\\khaoyu-board.exe").is_none());
         assert!(deep_link_argument("--flag").is_none());
+    }
+
+    #[test]
+    fn app_zoom_clamps_and_persists_in_meta() {
+        assert_eq!(clamp_app_zoom(1.25), 1.25);
+        assert_eq!(clamp_app_zoom(0.1), APP_ZOOM_MIN);
+        assert_eq!(clamp_app_zoom(5.0), APP_ZOOM_MAX);
+        assert_eq!(clamp_app_zoom(f64::NAN), 1.0);
+        assert_eq!(clamp_app_zoom(f64::INFINITY), 1.0);
+        assert_eq!(parse_app_zoom("1.5"), 1.5);
+        assert_eq!(parse_app_zoom("not-a-number"), 1.0);
+
+        let root = test_root("app-zoom");
+        let conn = open_db_at(&root).expect("open db");
+        assert_eq!(saved_app_zoom(&conn), 1.0);
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('ui_settings', ?1)",
+            params![r#"{"appZoom":1.25}"#],
+        )
+        .expect("write ui_settings");
+        assert_eq!(saved_app_zoom(&conn), 1.25);
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('app_zoom', '1.50')",
+            [],
+        )
+        .expect("write app_zoom");
+        assert_eq!(saved_app_zoom(&conn), 1.5);
+        let _ = fs::remove_dir_all(root);
     }
 }
