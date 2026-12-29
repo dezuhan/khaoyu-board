@@ -46,12 +46,23 @@ export const AUTO_HEIGHT_TYPES = new Set([
   "board",
 ]);
 
-// Width driven types keep a fixed aspect ratio; only the width is user resizable.
+// Aspect-locked types preserve their proportions when resized from the corner grip.
 export const CARD_ASPECTS = {
   image: 260 / 210,
   sketch: 260 / 190,
   color: 260 / 224,
 };
+
+export function hasCustomHeight(card) {
+  return Boolean(card && Number.isFinite(card.customHeight) && card.customHeight > 0);
+}
+
+export function isAspectLockedCard(card) {
+  if (!card) return false;
+  if (card.type === "image" || card.type === "sketch") return true;
+  if (card.aspect && card.type !== "color") return true;
+  return false;
+}
 
 export function cardHeightFor(card) {
   if (card.type === "column") return card.h;
@@ -61,6 +72,10 @@ export function cardHeightFor(card) {
     if (Number.isFinite(ratio) && ratio > 0) {
       return Math.max(MIN_CARD_H, Math.round(card.w / ratio) + 24);
     }
+  }
+  if (!isAspectLockedCard(card) && hasCustomHeight(card)) {
+    const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+    return Math.max(minimum, Math.round(card.customHeight));
   }
   const aspect = card.aspect || CARD_ASPECTS[card.type];
   if (aspect) {
@@ -78,14 +93,14 @@ export const MIN_SIZES = {
   document: [160, 72],
   comment: [200, 88],
   table: [220, 110],
-  color: [160, 170],
+  color: [160, 110],
   sketch: [140, 110],
   image: [120, 100],
   audio: [200, 76],
   video: [180, 120],
   map: [180, 120],
   file: [180, 66],
-  board: [180, 90],
+  board: [180, 110],
   column: [220, 120],
   section: [260, 160],
   drawing: [160, 100],

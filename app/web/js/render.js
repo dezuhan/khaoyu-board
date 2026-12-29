@@ -11,8 +11,11 @@ import {
   columnChildren,
   columnSummary,
   getCard,
+  hasCustomHeight,
+  isAspectLockedCard,
   layoutColumns,
   MIN_CARD_H,
+  MIN_SIZES,
   SWATCHES,
   visibleCards,
 } from "./model.js";
@@ -684,7 +687,17 @@ function applyGeometry(el, card) {
     const parent = getCard(state.board, card.parentId);
     el.style.display = parent?.collapsed ? "none" : "";
   }
+  const customH =
+    card.type !== "column" &&
+    card.type !== "section" &&
+    !isAspectLockedCard(card) &&
+    hasCustomHeight(card);
+  el.classList.toggle("has-custom-height", customH);
   if (card.type === "column" || card.type === "section") {
+    el.style.height = `${card.h}px`;
+  } else if (customH) {
+    const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+    card.h = Math.max(minimum, Math.round(card.customHeight));
     el.style.height = `${card.h}px`;
   } else if (CARD_ASPECTS[card.type] || card.aspect) {
     card.h = cardHeightFor(card);
@@ -756,6 +769,11 @@ function measureHeights() {
   const zoom = state.view.zoom || 1;
   for (const card of visibleCards(state.board)) {
     if (card.type === "column" || card.type === "section") continue;
+    if (!isAspectLockedCard(card) && hasCustomHeight(card)) {
+      const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+      card.h = Math.max(minimum, Math.round(card.customHeight));
+      continue;
+    }
     if (CARD_ASPECTS[card.type] || card.aspect) {
       card.h = cardHeightFor(card);
       continue;
@@ -961,7 +979,10 @@ export function syncCardHeight(card) {
   if (!state.board || !card || card.type === "column" || card.type === "section") return;
   const el = cardElement(card.id);
   if (!el) return;
-  if (CARD_ASPECTS[card.type] || card.aspect) {
+  if (!isAspectLockedCard(card) && hasCustomHeight(card)) {
+    const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+    card.h = Math.max(minimum, Math.round(card.customHeight));
+  } else if (CARD_ASPECTS[card.type] || card.aspect) {
     card.h = cardHeightFor(card);
   } else {
     const height = el.getBoundingClientRect().height / (state.view.zoom || 1);
@@ -1020,7 +1041,7 @@ function rebuildCards() {
     }
   }
   for (const card of cards) {
-    if (card.type === "link" && !card.headerImage) {
+    if (card.type === "link" && !card.headerImage && !hasCustomHeight(card)) {
       const el = cardElement(card.id);
       if (!el) continue;
       const height = Math.round(
