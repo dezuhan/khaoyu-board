@@ -168,8 +168,6 @@ export async function initSettings() {
     settings = { ...DEFAULT_SETTINGS };
   }
   applyGlobalSettings();
-  void loadSystemGraphics();
-  void loadStorageStats();
   subscribeAuth(() => {
     if (overlay && activePage === "account" && !query) renderContent();
   });
@@ -306,6 +304,8 @@ export function openSettingsPage(page = null) {
   });
   window.addEventListener("keydown", onKeyDown, true);
 
+  if (!systemGraphics) void loadSystemGraphics();
+  void loadStorageStats();
   renderNav();
   renderContent();
 }

@@ -3055,19 +3055,23 @@ fn path_size(target: &Path) -> u64 {
 }
 
 #[tauri::command]
-fn storage_stats(app: tauri::AppHandle) -> Result<Value, String> {
+async fn storage_stats(app: tauri::AppHandle) -> Result<Value, String> {
     let root = root_dir(&app)?;
-    let database = root.join(DB_FILE);
-    let database_bytes = path_size(&database);
-    let wal_bytes = path_size(&root.join(format!("{DB_FILE}-wal")))
-        + path_size(&root.join(format!("{DB_FILE}-shm")));
-    let assets_bytes = path_size(&root.join("assets"));
-    Ok(json!({
-        "databaseBytes": database_bytes,
-        "walBytes": wal_bytes,
-        "assetsBytes": assets_bytes,
-        "totalBytes": database_bytes + wal_bytes + assets_bytes,
-    }))
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = root.join(DB_FILE);
+        let database_bytes = path_size(&database);
+        let wal_bytes = path_size(&root.join(format!("{DB_FILE}-wal")))
+            + path_size(&root.join(format!("{DB_FILE}-shm")));
+        let assets_bytes = path_size(&root.join("assets"));
+        json!({
+            "databaseBytes": database_bytes,
+            "walBytes": wal_bytes,
+            "assetsBytes": assets_bytes,
+            "totalBytes": database_bytes + wal_bytes + assets_bytes,
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
 
 #[cfg(target_os = "linux")]
@@ -3153,7 +3157,10 @@ fn detect_system_gpus() -> Vec<String> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         if let Ok(output) = std::process::Command::new("powershell")
+            .creation_flags(CREATE_NO_WINDOW)
             .args([
                 "-NoProfile",
                 "-Command",
@@ -3186,14 +3193,21 @@ fn detect_system_gpus() -> Vec<String> {
     gpus
 }
 
+static CACHED_SYSTEM_GPUS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
 #[tauri::command]
-fn graphics_info(db: State<'_, AppDb>) -> Value {
+async fn graphics_info(db: State<'_, AppDb>) -> Result<Value, String> {
     let gpu_enabled = db.0.lock().map(|conn| gpu_enabled(&conn)).unwrap_or(true);
-    json!({
+    let gpus = tauri::async_runtime::spawn_blocking(|| {
+        CACHED_SYSTEM_GPUS.get_or_init(detect_system_gpus).clone()
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(json!({
         "platform": std::env::consts::OS,
         "gpuEnabled": gpu_enabled,
-        "gpus": detect_system_gpus(),
-    })
+        "gpus": gpus,
+    }))
 }
 
 const DEEP_LINK_SCHEME: &str = "khaoyuboard";
