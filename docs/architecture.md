@@ -83,12 +83,15 @@ While a zoom gesture is live the world instead gets `zoom: 1` and
 re-rasterises every card, which on Windows/WebView2 costs more than a 144 Hz frame even on an
 eighteen-card board and hundreds of milliseconds on a five-hundred-card board. A composited scale is a
 GPU operation, so `interact.js` accumulates wheel steps into one view update per animation frame, calls
-`beginViewGesture()` and the board stays at the display rate. `render.js` closes the gesture after
-160 ms of quiet and repaints once with the exact CSS zoom, so text is crisp at rest. That single swap
-is where a compositor can show one frame with the old raster and the new zoom together, which reads as
-a flicker; when the browser supports it the swap runs inside `document.startViewTransition()` and the
-110 ms crossfade hides the re-raster, with transitions disabled for the swap frames
-(`html.is-view-settling`). Measurements that divide a client rect by the zoom, or read a scroll height
+`beginViewGesture()` and the board stays at the display rate. `render.js` closes the gesture after 260 ms of quiet (or 80 ms after releasing `Ctrl`
+/ `Meta`) and repaints once with the exact CSS zoom, so text is crisp at rest. Transitions are
+disabled for the two swap frames (`html.is-view-settling`) rather than wrapping the swap in
+`document.startViewTransition()`, because Chromium suppresses and retargets pointer input during a
+view transition's capture phase (which dropped immediate middle-mouse drags right after zooming).
+Zoom settling is held while `Ctrl`/`Meta` or a pan/drag gesture is active, middle-mouse pan and
+non-passive `wheel` zoom are both captured on `window` so Chromium never drops events over cards or
+text inputs inside the `0x0` transformed world container, and `onPointerMove` recovers a held middle
+button (`event.buttons & 4`) if a chorded button sequence omitted `pointerdown`. Measurements that divide a client rect by the zoom, or read a scroll height
 that CSS zoom would scale, use `usesTransformZoom()` so they stay correct in both paint modes. Because
 the view is written once per frame, `localStorage` persistence of the view is debounced (250 ms)
 instead of writing on every wheel event.
@@ -148,7 +151,7 @@ To-do items carry a burger handle beside the remove button; pointer drag reorder
 
 Card deletion keeps a per-board `trash` array. `moveCardsToTrash` groups a column with its children, stores deep copies of those cards and any connections touching them, removes the cards/connections from the live board, and checkpoints; `restoreTrashEntry` re-adds the group (detaching a child only if its column was permanently removed) and `emptyTrashEntries` clears the list. The Trash tool deletes the current selection when there is one, otherwise it opens a modal listing every deleted group with Restore and Delete plus an Empty trash confirmation. The array is stored in a `trash` TEXT column on `boards`; `write_doc` preserves it when a stale document omits the field.
 
-Auto height: `measureHeights` re-measures every card whose height is content driven (note, heading, link, todo, document, comment, table, board, audio, video, map, file) and `applyGeometry` leaves their CSS height unset so the DOM content decides it. Aspect-ratio types (image, sketch, color) use `CARD_ASPECTS` (or an image crop ratio), so widening them scales their height; column heights are computed by `layoutColumn`. All non-section cards expose a horizontal-only corner grip; vertical drag does not change their height. Mutations that change content without a full board re-render (adding or removing a todo item, sending a comment, editing a field) call `syncCardHeight`/`syncAutoHeight`, which also re-lays out a containing column so a growing child never overlaps the next card.
+Auto height and 2D resize: `measureHeights` re-measures every card whose height is content driven (note, heading, link, todo, document, comment, table, board, audio, video, map, file) while `customHeight` is unset, and `applyGeometry` leaves their CSS height unset so DOM content decides it. Dragging the bottom-right corner grip horizontally only keeps auto-height; dragging vertically or diagonally stores `card.customHeight` (persisted in `cards.data`) and applies an explicit CSS height with scrollable inner text/lists (`has-custom-height`). Double-clicking the corner grip clears `customHeight` and returns the card to auto-height. Aspect-locked types (`image`, `sketch`) keep their proportions (`CARD_ASPECTS` or `imageCrop`) while scaling from both horizontal and vertical corner drags; `color` cards default to `CARD_ASPECTS.color` and accept `customHeight` on vertical drag. Column heights are always computed by `layoutColumn` and stay horizontal-only. Mutations that change content without a full board re-render (adding or removing a todo item, sending a comment, editing a field) call `syncCardHeight`/`syncAutoHeight`, which also re-lays out a containing column so a growing child never overlaps the next card.
 
 While a table card is selected or focused, `render.js` overlays a spreadsheet header: a grid of A/B/C column letters above the grid (with AA, AB, ... after Z) and one number per row on the left, both generated from the current row and column counts and rebuilt on every add-row/add-column render. The labels are non-interactive and sit outside the card, so they never change the table layout. A right-edge handle (`data-sheet-add-column`) adds one empty column for every 80 px dragged to the right and removes columns when dragged left, while a bottom handle (`data-sheet-add-row`) adds one empty row for every 28 px dragged down and removes rows when dragged up. Removal checks the affected cells, and when any contain text `confirmAction` opens a modal before the mutation; all paths use `checkpoint()`/`markDirty("board")`. The corner resize grip resizes the sheet width and scales existing column widths proportionally. The divider between each pair of header labels is itself the drag target (`data-col-resize`), centred on the header border with a transparent 9 px hit area and an accent line on hover (its pointer events are enabled only while the sheet is selected or focused): dragging it updates one entry in `card.colWidths`, keeps the other columns at their stored pixel widths, and grows or shrinks `card.w` to the new sum. The `<colgroup>` and the header grid use the same pixel widths, so columns stay aligned.
 
@@ -303,7 +306,9 @@ The cosmetic options from the reference window (integrations, scratch disks, plu
 history log) were dropped.
 
 Reduced effects (`html[data-performance="true"]`) is on unless the user turns it off: it disables
-backdrop blur, drops card shadows to a hairline and shortens every animation and transition. It keeps
+backdrop blur, drops unselected card shadows to a hairline (while preserving the crisp outer
+`--ky-accent` selection ring on selected cards, column children, sections and drawings) and shortens
+every animation and transition. It keeps
 the dotted grid, the card type, the font stack and every tool, because the grid is the board's spatial
 reference and removing it changed what the board looked like, not only how fast it ran. The zoom
 settle suppresses transitions for its two swap frames (`.is-view-settling`) in both modes, so a column

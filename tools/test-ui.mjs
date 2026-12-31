@@ -677,8 +677,29 @@ await page.waitForTimeout(300);
 const redoBox = await note.boundingBox();
 check("Redo re-applies move", Math.abs(redoBox.x - dragAfter.x) < 14);
 
-// ---------------------------------------------------------------- horizontal resize
+// ---------------------------------------------------------------- selection ring + 2D resize
 await ensureCardVisible(note);
+const perfMode = await page.evaluate(() => document.documentElement.dataset.performance);
+const noteSelectedShadow = await note.evaluate((el) => getComputedStyle(el).boxShadow);
+const awayFromNote = await emptyPoint(-80, -80);
+await page.mouse.click(awayFromNote.x, awayFromNote.y);
+await page.waitForTimeout(200);
+const noteUnselectedShadow = await note.evaluate((el) => getComputedStyle(el).boxShadow);
+const noteBoxForSelect = await note.boundingBox();
+await page.mouse.click(noteBoxForSelect.x + 24, noteBoxForSelect.y + 18);
+await page.waitForTimeout(200);
+const noteReselectedShadow = await note.evaluate((el) => ({
+  selected: el.classList.contains("is-selected"),
+  shadow: getComputedStyle(el).boxShadow,
+}));
+check(
+  "Top-level card selection ring stays visible in default performance mode",
+  noteReselectedShadow.selected &&
+    noteReselectedShadow.shadow !== noteUnselectedShadow &&
+    noteSelectedShadow !== noteUnselectedShadow,
+  `perf=${perfMode} shadow=${noteReselectedShadow.shadow}`
+);
+
 const sizeBefore = await note.boundingBox();
 const handle = await note.locator(".mn-resize").boundingBox();
 await page.mouse.move(handle.x + 3, handle.y + handle.height / 2);
@@ -688,19 +709,41 @@ await page.mouse.up();
 await page.waitForTimeout(300);
 const sizeAfter = await note.boundingBox();
 check(
-  "Resize is horizontal only",
+  "Horizontal corner drag widens without forcing custom height",
   sizeAfter.width > sizeBefore.width + 50 && Math.abs(sizeAfter.height - sizeBefore.height) < 12,
   `${Math.round(sizeBefore.width)}x${Math.round(sizeBefore.height)} -> ${Math.round(sizeAfter.width)}x${Math.round(sizeAfter.height)}`
+);
+const verticalHandle = await note.locator(".mn-resize").boundingBox();
+await page.mouse.move(verticalHandle.x + 4, verticalHandle.y + 4);
+await page.mouse.down();
+await page.mouse.move(verticalHandle.x + 24, verticalHandle.y + 94, { steps: 8 });
+await page.mouse.up();
+await page.waitForTimeout(300);
+const sizeAfter2D = await note.boundingBox();
+const hasCustomAfterDrag = await note.evaluate((el) => el.classList.contains("has-custom-height"));
+check(
+  "Diagonal corner drag resizes card height as well as width",
+  sizeAfter2D.height > sizeAfter.height + 55 && hasCustomAfterDrag,
+  `${Math.round(sizeAfter.width)}x${Math.round(sizeAfter.height)} -> ${Math.round(sizeAfter2D.width)}x${Math.round(sizeAfter2D.height)}`
+);
+await note.locator(".mn-resize").dblclick();
+await page.waitForTimeout(250);
+const sizeAfterReset = await note.boundingBox();
+const hasCustomAfterReset = await note.evaluate((el) => el.classList.contains("has-custom-height"));
+check(
+  "Double-clicking the resize corner restores auto-height",
+  !hasCustomAfterReset && sizeAfterReset.height < sizeAfter2D.height - 30,
+  `${Math.round(sizeAfter2D.height)} -> ${Math.round(sizeAfterReset.height)}`
 );
 const grip = await note.locator(".mn-resize").boundingBox();
 check(
   "Resize grip sits in the bottom-right corner",
-  Math.abs(grip.x + grip.width - (sizeAfter.x + sizeAfter.width)) < 6 &&
-    Math.abs(grip.y + grip.height - (sizeAfter.y + sizeAfter.height)) < 6,
+  Math.abs(grip.x + grip.width - (sizeAfterReset.x + sizeAfterReset.width)) < 6 &&
+    Math.abs(grip.y + grip.height - (sizeAfterReset.y + sizeAfterReset.height)) < 6,
   `${Math.round(grip.x)},${Math.round(grip.y)}`
 );
 // Park the note away from the canvas centre so later card handles are not covered by it.
-await page.mouse.move(sizeAfter.x + 30, sizeAfter.y + 12);
+await page.mouse.move(sizeAfterReset.x + 30, sizeAfterReset.y + 12);
 await page.mouse.down();
 await page.mouse.move(1240, 800, { steps: 8 });
 await page.mouse.up();
@@ -2664,6 +2707,81 @@ check(
   "Application zoom shortcuts step and reset",
   appZoomAfterStepUp === "1.1" && appZoomAfterReset === "1",
   `${appZoomAfterStepUp} -> ${appZoomAfterReset}`
+// Middle-mouse drag pans immediately after Ctrl+wheel zoom, and held Ctrl+wheel never skips.
+const panStart = await emptyPoint(-180, -180);
+const viewBeforeZoomPan = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y, zoom: s.state.view.zoom }))
+);
+await page.mouse.move(panStart.x, panStart.y);
+await page.keyboard.down("Control");
+await page.mouse.wheel(0, -180);
+await page.keyboard.up("Control");
+// Hold Ctrl continuously across pauses over a card and verify every wheel zoom registers without
+// triggering a premature settle swap or losing the wheel target.
+const cardZoomBox = await page.locator(".mn-card").first().boundingBox();
+if (cardZoomBox) {
+  await page.mouse.move(cardZoomBox.x + cardZoomBox.width / 2, cardZoomBox.y + cardZoomBox.height / 2);
+}
+await page.keyboard.down("Control");
+const zoomHeldStart = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(320);
+const zoomHeldFirst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(40);
+const zoomHeldSecond = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.keyboard.up("Control");
+check(
+  "Held Ctrl+wheel over a card never skips after pausing",
+  zoomHeldFirst > zoomHeldStart + 0.05 && zoomHeldSecond > zoomHeldFirst + 0.05,
+  `${zoomHeldStart.toFixed(2)} -> ${zoomHeldFirst.toFixed(2)} -> ${zoomHeldSecond.toFixed(2)}`
+);
+// Wait into the 80ms settle window after releasing Ctrl, then zoom twice in a row and verify
+// neither wheel zoom is dropped.
+await page.mouse.move(panStart.x, panStart.y);
+await page.waitForTimeout(85);
+const zoomBeforeBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.keyboard.down("Control");
+await page.mouse.wheel(0, -120);
+await page.waitForTimeout(35);
+const zoomAfterFirstBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+await page.mouse.wheel(0, -120);
+await page.keyboard.up("Control");
+await page.waitForTimeout(35);
+const zoomAfterSecondBurst = await page.evaluate(() => import("./js/store.js").then((s) => s.state.view.zoom));
+check(
+  "Consecutive Ctrl+wheel zooms during settle do not skip",
+  zoomAfterFirstBurst > zoomBeforeBurst + 0.05 && zoomAfterSecondBurst > zoomAfterFirstBurst + 0.05,
+  `${zoomBeforeBurst.toFixed(2)} -> ${zoomAfterFirstBurst.toFixed(2)} -> ${zoomAfterSecondBurst.toFixed(2)}`
+);
+// Wait into the settle swap again, then middle-drag immediately.
+await page.waitForTimeout(85);
+const viewAfterWheelZoom = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y }))
+);
+await page.mouse.down({ button: "middle" });
+await page.mouse.move(panStart.x + 90, panStart.y + 60, { steps: 6 });
+await page.mouse.up({ button: "middle" });
+await page.waitForTimeout(220);
+const viewAfterMiddlePan = await page.evaluate(() =>
+  import("./js/store.js").then((s) => ({ x: s.state.view.x, y: s.state.view.y }))
+);
+check(
+  "Middle-mouse drag registers immediately after Ctrl+wheel zoom",
+  Math.abs(viewAfterMiddlePan.x - (viewAfterWheelZoom.x + 90)) < 5 &&
+    Math.abs(viewAfterMiddlePan.y - (viewAfterWheelZoom.y + 60)) < 5,
+  `${Math.round(viewAfterWheelZoom.x)},${Math.round(viewAfterWheelZoom.y)} -> ${Math.round(viewAfterMiddlePan.x)},${Math.round(viewAfterMiddlePan.y)}`
+);
+await page.evaluate((view) =>
+  import("./js/store.js").then(async (s) => {
+    const r = await import("./js/render.js");
+    s.state.view.x = view.x;
+    s.state.view.y = view.y;
+    s.state.view.zoom = view.zoom;
+    s.notify("view");
+    r.renderView();
+  }),
+  viewBeforeZoomPan
 );
 
 const menuPoint = await emptyPoint(-260, -260);

@@ -73,7 +73,7 @@ import { createTemplateFromSelection, openTemplateLibrary } from "./templates.js
 import { openWorkspacePopover } from "./workspace-mode.js";
 import { icon } from "./icons.js";
 import { CARD_ASPECTS, columnChildren, createCard, getCard, layoutColumns, TYPE_LABELS } from "./model.js";
-import { cardElement, renderView } from "./render.js";
+import { beginViewGesture, cardElement, renderView } from "./render.js";
 import { clearDropPreview, previewDrop } from "./drop-preview.js";
 import {
   canRedo,
@@ -1266,6 +1266,7 @@ function zoomBy(factor) {
   state.view.zoom = zoom;
   state.view.x = px - worldX * zoom;
   state.view.y = py - worldY * zoom;
+  beginViewGesture();
   notify("view");
   renderView();
 }

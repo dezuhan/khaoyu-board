@@ -11,8 +11,11 @@ import {
   columnChildren,
   columnSummary,
   getCard,
+  hasCustomHeight,
+  isAspectLockedCard,
   layoutColumns,
   MIN_CARD_H,
+  MIN_SIZES,
   SWATCHES,
   visibleCards,
 } from "./model.js";
@@ -32,8 +35,9 @@ let lastPaintZoom = 1;
 // idle beat and the exact CSS zoom is applied once, so text is crisp again at rest.
 let viewGestureActive = false;
 let viewSettleTimer = 0;
+const viewSettleHolds = new Set();
 let lastViewSignature = "";
-const VIEW_SETTLE_MS = 160;
+const VIEW_SETTLE_MS = 260;
 const boardPreviewCache = new Map();
 // WebKitGTK's CSS zoom scales boxes but leaves text at its original size. Chromium reflows text
 // correctly, so only the Linux/WebKit path needs the composited transform at rest; a live zoom
@@ -684,7 +688,17 @@ function applyGeometry(el, card) {
     const parent = getCard(state.board, card.parentId);
     el.style.display = parent?.collapsed ? "none" : "";
   }
+  const customH =
+    card.type !== "column" &&
+    card.type !== "section" &&
+    !isAspectLockedCard(card) &&
+    hasCustomHeight(card);
+  el.classList.toggle("has-custom-height", customH);
   if (card.type === "column" || card.type === "section") {
+    el.style.height = `${card.h}px`;
+  } else if (customH) {
+    const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+    card.h = Math.max(minimum, Math.round(card.customHeight));
     el.style.height = `${card.h}px`;
   } else if (CARD_ASPECTS[card.type] || card.aspect) {
     card.h = cardHeightFor(card);
@@ -756,6 +770,11 @@ function measureHeights() {
   const zoom = state.view.zoom || 1;
   for (const card of visibleCards(state.board)) {
     if (card.type === "column" || card.type === "section") continue;
+    if (!isAspectLockedCard(card) && hasCustomHeight(card)) {
+      const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+      card.h = Math.max(minimum, Math.round(card.customHeight));
+      continue;
+    }
     if (CARD_ASPECTS[card.type] || card.aspect) {
       card.h = cardHeightFor(card);
       continue;
@@ -961,7 +980,10 @@ export function syncCardHeight(card) {
   if (!state.board || !card || card.type === "column" || card.type === "section") return;
   const el = cardElement(card.id);
   if (!el) return;
-  if (CARD_ASPECTS[card.type] || card.aspect) {
+  if (!isAspectLockedCard(card) && hasCustomHeight(card)) {
+    const minimum = card.type === "audio" ? AUDIO_CARD_H : (MIN_SIZES[card.type]?.[1] || MIN_CARD_H);
+    card.h = Math.max(minimum, Math.round(card.customHeight));
+  } else if (CARD_ASPECTS[card.type] || card.aspect) {
     card.h = cardHeightFor(card);
   } else {
     const height = el.getBoundingClientRect().height / (state.view.zoom || 1);
@@ -1020,7 +1042,7 @@ function rebuildCards() {
     }
   }
   for (const card of cards) {
-    if (card.type === "link" && !card.headerImage) {
+    if (card.type === "link" && !card.headerImage && !hasCustomHeight(card)) {
       const el = cardElement(card.id);
       if (!el) continue;
       const height = Math.round(
@@ -1045,37 +1067,41 @@ function rebuildCards() {
   }
 }
 
+export function suspendViewSettle(reason = "gesture") {
+  viewSettleHolds.add(reason);
+  clearTimeout(viewSettleTimer);
+  viewSettleTimer = 0;
+}
+
+export function resumeViewSettle(reason = "gesture", delayMs = VIEW_SETTLE_MS) {
+  viewSettleHolds.delete(reason);
+  if (!viewGestureActive || viewSettleHolds.size > 0) return;
+  clearTimeout(viewSettleTimer);
+  viewSettleTimer = window.setTimeout(endViewGesture, delayMs);
+}
+
 export function beginViewGesture() {
   viewGestureActive = true;
   clearTimeout(viewSettleTimer);
-  viewSettleTimer = window.setTimeout(endViewGesture, VIEW_SETTLE_MS);
+  viewSettleTimer = 0;
+  if (viewSettleHolds.size === 0) {
+    viewSettleTimer = window.setTimeout(endViewGesture, VIEW_SETTLE_MS);
+  }
 }
 
 function endViewGesture() {
   viewSettleTimer = 0;
-  if (!viewGestureActive) return;
-  // Settling swaps the composited transform for the exact CSS zoom, which re-rasterises the board.
-  // Chromium can show one frame with the old raster and the new zoom together, which reads as a
-  // flicker; a short view transition crossfades the old and new paint instead. Browsers without the
-  // API (WebKitGTK always paints with the transform) simply swap.
-  const apply = () => {
-    viewGestureActive = false;
-    const root = document.documentElement;
-    root.classList.add("is-view-settling");
-    renderView();
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => root.classList.remove("is-view-settling"));
-    });
-  };
-  if (typeof document.startViewTransition === "function") {
-    try {
-      document.startViewTransition(apply);
-      return;
-    } catch {
-      /* fall through to a direct swap */
-    }
-  }
-  apply();
+  if (!viewGestureActive || viewSettleHolds.size > 0) return;
+  // Swap directly inside is-view-settling (without document.startViewTransition). Chromium
+  // suppresses and retargets pointer input during a view transition's capture phase, which
+  // caused immediate middle-mouse drags and wheel zooms right after zooming to be dropped.
+  viewGestureActive = false;
+  const root = document.documentElement;
+  root.classList.add("is-view-settling");
+  renderView();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => root.classList.remove("is-view-settling"));
+  });
 }
 
 export function renderView() {
@@ -1117,7 +1143,7 @@ export function renderView() {
       for (const card of state.board?.cards || []) {
         if (card.type === "sketch") paintSketch(cardElement(card.id), card);
       }
-    }, 140);
+    }, VIEW_SETTLE_MS + 20);
   }
   if (viewportEl) {
     viewportEl.style.backgroundColor = background;
