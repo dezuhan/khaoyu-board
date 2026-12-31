@@ -83,12 +83,15 @@ While a zoom gesture is live the world instead gets `zoom: 1` and
 re-rasterises every card, which on Windows/WebView2 costs more than a 144 Hz frame even on an
 eighteen-card board and hundreds of milliseconds on a five-hundred-card board. A composited scale is a
 GPU operation, so `interact.js` accumulates wheel steps into one view update per animation frame, calls
-`beginViewGesture()` and the board stays at the display rate. `render.js` closes the gesture after
-160 ms of quiet and repaints once with the exact CSS zoom, so text is crisp at rest. That single swap
-is where a compositor can show one frame with the old raster and the new zoom together, which reads as
-a flicker; when the browser supports it the swap runs inside `document.startViewTransition()` and the
-110 ms crossfade hides the re-raster, with transitions disabled for the swap frames
-(`html.is-view-settling`). Measurements that divide a client rect by the zoom, or read a scroll height
+`beginViewGesture()` and the board stays at the display rate. `render.js` closes the gesture after 260 ms of quiet (or 80 ms after releasing `Ctrl`
+/ `Meta`) and repaints once with the exact CSS zoom, so text is crisp at rest. Transitions are
+disabled for the two swap frames (`html.is-view-settling`) rather than wrapping the swap in
+`document.startViewTransition()`, because Chromium suppresses and retargets pointer input during a
+view transition's capture phase (which dropped immediate middle-mouse drags right after zooming).
+Zoom settling is held while `Ctrl`/`Meta` or a pan/drag gesture is active, middle-mouse pan and
+non-passive `wheel` zoom are both captured on `window` so Chromium never drops events over cards or
+text inputs inside the `0x0` transformed world container, and `onPointerMove` recovers a held middle
+button (`event.buttons & 4`) if a chorded button sequence omitted `pointerdown`. Measurements that divide a client rect by the zoom, or read a scroll height
 that CSS zoom would scale, use `usesTransformZoom()` so they stay correct in both paint modes. Because
 the view is written once per frame, `localStorage` persistence of the view is debounced (250 ms)
 instead of writing on every wheel event.

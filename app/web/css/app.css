@@ -297,6 +297,7 @@ body.ky-scope {
   overflow: hidden;
   /* clip (not hidden) so programmatic scrollIntoView or wheel cannot shift the canvas origin */
   overflow: clip;
+  overscroll-behavior: none;
   cursor: default;
   background-color: var(--ky-palette-black-2, #f0f0f0);
   background-image: radial-gradient(circle, var(--ky-palette-stroke-strong, rgba(0, 0, 0, 0.14)) 1px, transparent 1.2px);
@@ -5840,12 +5841,6 @@ html.is-view-settling .mn-world * {
   transition: none !important;
   animation-duration: 0.001ms !important;
   animation-delay: 0ms !important;
-}
-
-/* Keep the settle crossfade short: it covers the raster swap, it is not a scene transition. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 110ms;
 }
 
 /* Pressed feedback for compact controls that do not define their own active state. */
