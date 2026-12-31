@@ -2634,6 +2634,29 @@ check(
   ["Heading font", "Body font", "Code font"].every((label) => appearanceLabels.includes(label)),
   appearanceLabels.join(", ")
 );
+check(
+  "Appearance exposes Application zoom",
+  appearanceLabels.includes("Application zoom"),
+  appearanceLabels.join(", ")
+);
+const appZoomRow = page.locator(".mn-prefs-row", { hasText: "Application zoom" });
+await appZoomRow.locator(".ky-select-trigger").click();
+await page.waitForTimeout(200);
+await page.locator('.ky-select-item[data-value="1.25"]').first().click();
+await page.waitForTimeout(200);
+const savedAppZoom = await page.evaluate(() => ({
+  attr: document.documentElement.dataset.appZoom,
+  stored: JSON.parse(localStorage.getItem("ky.settings") || "{}").appZoom,
+}));
+check(
+  "Application zoom updates dataset and persists",
+  savedAppZoom.attr === "1.25" && savedAppZoom.stored === 1.25,
+  JSON.stringify(savedAppZoom)
+);
+await appZoomRow.locator(".ky-select-trigger").click();
+await page.waitForTimeout(200);
+await page.locator('.ky-select-item[data-value="1"]').first().click();
+await page.waitForTimeout(200);
 const bodyFontRow = page.locator(".mn-prefs-row", { hasText: "Body font" });
 await bodyFontRow.locator(".ky-select-trigger").click();
 await page.waitForTimeout(200);
@@ -2673,6 +2696,17 @@ await page.waitForTimeout(200);
 check("Zoom buttons change zoom", (await page.locator("#zoom-label").innerText()) !== zoomBefore);
 await page.click('.mn-zoom-btn[data-zoom="reset"]');
 
+// Application zoom shortcuts step up, down and reset independently of board zoom.
+await page.keyboard.press("Control+Alt+Equal");
+await page.waitForTimeout(150);
+const appZoomAfterStepUp = await page.evaluate(() => document.documentElement.dataset.appZoom);
+await page.keyboard.press("Control+Alt+Digit0");
+await page.waitForTimeout(150);
+const appZoomAfterReset = await page.evaluate(() => document.documentElement.dataset.appZoom);
+check(
+  "Application zoom shortcuts step and reset",
+  appZoomAfterStepUp === "1.1" && appZoomAfterReset === "1",
+  `${appZoomAfterStepUp} -> ${appZoomAfterReset}`
 // Middle-mouse drag pans immediately after Ctrl+wheel zoom, and held Ctrl+wheel never skips.
 const panStart = await emptyPoint(-180, -180);
 const viewBeforeZoomPan = await page.evaluate(() =>
