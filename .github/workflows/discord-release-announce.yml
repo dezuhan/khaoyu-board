@@ -1,0 +1,64 @@
+name: Discord release announcement
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub release tag to announce (for example v0.37.3)
+        required: true
+        type: string
+      settle_minutes:
+        description: Minutes to wait before checking and posting
+        required: false
+        default: "30"
+        type: string
+
+concurrency:
+  group: discord-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: true
+
+jobs:
+  announce:
+    name: Announce release on Discord
+    # Pre-release publications wait only when the release is promoted; a fresh
+    # pre-release does not need a 30-minute runner.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+
+      - name: Wait for the release to settle
+        env:
+          SETTLE_MINUTES: ${{ github.event_name == 'workflow_dispatch' && inputs.settle_minutes || '30' }}
+        run: |
+          case "$SETTLE_MINUTES" in
+            ''|*[!0-9]*)
+              echo "settle_minutes must be a whole number" >&2
+              exit 1
+              ;;
+          esac
+          seconds=$((SETTLE_MINUTES * 60))
+          echo "Waiting ${SETTLE_MINUTES} minute(s) before announcing the release."
+          if [ "$seconds" -gt 0 ]; then
+            sleep "$seconds"
+          fi
+
+      - name: Announce release on Discord
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_RELEASE_CHANNEL_ID: ${{ secrets.DISCORD_RELEASE_CHANNEL_ID }}
+        run: node tools/announce-release.mjs
