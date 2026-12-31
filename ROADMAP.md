@@ -387,6 +387,8 @@ These are conditional on product fit and are not part of the first stable releas
 - [ ] Mobile jobs are separate and opt-in, never blocking desktop releases.
 - [ ] Cache Rust and Node dependencies per platform.
 - [ ] Generate checksums and a signed release manifest for every artifact.
+- [x] Announce each stable release to Discord after it stays published for 30 minutes without being
+      deleted, drafted or marked as a pre-release.
 - [ ] Keep a stable channel and a beta channel; publish notes and minimum OS versions.
 - [ ] Do not publish an artifact if signing, notarisation or smoke tests fail.
 

@@ -57,6 +57,9 @@ jobs:
       - name: Version consistency check
         run: node tools/test-version.mjs
 
+      - name: Release announcement unit tests
+        run: node --test tools/test-release-announce.test.mjs
+
       - name: Translation coverage
         run: node tools/i18n-audit.mjs
 

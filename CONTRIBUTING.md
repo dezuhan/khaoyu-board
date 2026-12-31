@@ -148,6 +148,13 @@ installers are attached.
 9. Working tree is clean before tagging.
 10. Tag points at the release commit.
 
+## Discord announcements
+
+Published releases are announced automatically in the `#releases` Discord channel. The workflow
+waits 30 minutes, checks that the release is still published and stable, then posts its release
+notes once. Bot setup, secrets and manual backfills are described in
+[docs/discord-release-announcements.md](docs/discord-release-announcements.md).
+
 ## License
 
 By contributing, you agree that your contribution is licensed under the
