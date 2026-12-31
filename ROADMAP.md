@@ -20,6 +20,10 @@ the release verdict lives in `CHANGELOG.md`.
 step now fail the build if the removed self-hosted service returns. Checkboxes that mention
 Workspace refer to the local switcher, not the removed server workspaces.
 
+0.37.3 note (2027-01-01): the project is renamed **Khaoyu Board** across the app, MCP server, data
+folder, deep-link scheme and installers. Application zoom lives in Settings > Appearance and on
+`Ctrl+Alt+=` / `Ctrl+Alt+-` / `Ctrl+Alt+0`, with startup, pan/zoom and card-resize fixes alongside it.
+
 ## Next release priorities
 
 The optional self-hosted service was removed in 0.37.0, so the backend re-enable plan below is

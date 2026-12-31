@@ -2044,7 +2044,7 @@ dependencies = [
 
 [[package]]
 name = "khaoyu-board"
-version = "0.37.2"
+version = "0.37.3"
 dependencies = [
  "base64 0.22.1",
  "reqwest 0.12.28",

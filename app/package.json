@@ -1,7 +1,7 @@
 {
   "name": "khaoyu-board",
   "private": true,
-  "version": "0.37.2",
+  "version": "0.37.3",
   "description": "Khaoyu Board: local-first visual notes and boards with Tauri v2 and Rust",
   "scripts": {
     "tauri": "tauri",
