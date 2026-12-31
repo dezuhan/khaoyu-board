@@ -405,8 +405,8 @@ body.ky-scope {
 
 .mn-card.is-selected {
   box-shadow:
-    inset 0 0 0 1.5px var(--ky-accent),
-    0 0 0 3px color-mix(in srgb, var(--ky-accent) 16%, transparent);
+    0 0 0 2px var(--ky-accent),
+    0 0 0 5px color-mix(in srgb, var(--ky-accent) 18%, transparent);
 }
 
 .mn-card:focus {
@@ -432,7 +432,9 @@ body.ky-scope {
 .mn-card.is-child.is-selected {
   /* `.is-child` owns the inset hairline, so restate a stronger accent ring when a column child is
      the selected item; otherwise child cards lose the selection outline. */
-  box-shadow: inset 0 0 0 2px var(--ky-accent);
+  box-shadow:
+    0 0 0 2px var(--ky-accent),
+    inset 0 0 0 1px var(--ky-accent);
 }
 
 .mn-resize {
@@ -442,7 +444,7 @@ body.ky-scope {
   z-index: 2;
   width: 14px;
   height: 14px;
-  cursor: ew-resize;
+  cursor: nwse-resize;
   opacity: 0;
   background:
     linear-gradient(135deg, transparent 45%, var(--ky-muted) 45%, var(--ky-muted) 55%, transparent 55%) bottom right / 10px 10px no-repeat;
@@ -589,6 +591,7 @@ body.ky-scope {
 
 .mn-todo-items {
   flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -1431,7 +1434,7 @@ html[data-ky-theme="dark"] .mn-card-section.is-neutral-section {
 .mn-card-section.is-selected {
   box-shadow:
     0 0 0 2px var(--ky-accent),
-    0 1px 2px var(--ky-palette-stroke);
+    0 0 0 5px color-mix(in srgb, var(--ky-accent) 18%, transparent);
 }
 
 .mn-card-section.is-position-locked .mn-resize {
@@ -1986,8 +1989,9 @@ html[data-ky-theme="dark"] .mn-card-section.is-neutral-section {
   overflow: auto;
 }
 
-/* Horizontal-only resize grip, drawn as the familiar bottom-right diagonal (like the reference
-   cards). Only the width changes on drag; the column keeps both axes. */
+/* Corner resize grip, drawn as the familiar bottom-right diagonal. Regular cards resize in both
+   dimensions (aspect-locked media scales proportionally); columns stay horizontal-only because
+   their height tracks their children. */
 .mn-resize {
   right: 0;
   bottom: 0;
@@ -1996,7 +2000,7 @@ html[data-ky-theme="dark"] .mn-card-section.is-neutral-section {
   height: 14px;
   margin: 0;
   border-radius: 0 0 6px 0;
-  cursor: ew-resize;
+  cursor: nwse-resize;
   opacity: 0;
   background:
     linear-gradient(135deg, transparent 45%, var(--ky-muted) 45%, var(--ky-muted) 55%, transparent 55%) bottom right / 9px 9px no-repeat;
@@ -2019,7 +2023,36 @@ html[data-ky-theme="dark"] .mn-card-section.is-neutral-section {
 }
 
 .mn-viewport.is-resizing {
-  cursor: ew-resize;
+  cursor: nwse-resize;
+}
+
+.mn-card.has-custom-height .mn-note-text,
+.mn-card.has-custom-height .mn-heading-text,
+.mn-card.has-custom-height .mn-doc-text {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.mn-card.has-custom-height .mn-link.has-header {
+  height: 100%;
+}
+
+.mn-card.has-custom-height .mn-link-header {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.mn-card.has-custom-height .mn-link-header:not(.is-cropped) img {
+  height: 100%;
+  object-fit: cover;
+}
+
+.mn-card.has-custom-height .mn-link-row {
+  flex: none;
+}
+
+.mn-card.has-custom-height .mn-board-preview {
+  min-height: 0;
 }
 
 /* rich text preview inside document cards */
@@ -5160,7 +5193,9 @@ html[data-reduce-motion="true"] .mn-cards * {
 }
 
 .mn-card-drawing.is-selected {
-  box-shadow: 0 0 0 1.5px var(--ky-accent);
+  box-shadow:
+    0 0 0 2px var(--ky-accent),
+    0 0 0 4px color-mix(in srgb, var(--ky-accent) 16%, transparent);
 }
 
 .mn-drawing {
@@ -5804,8 +5839,32 @@ html[data-performance="true"] * {
    keeps it aligned through background-position, which is painted once per frame like any other
    background. Removing it changed what the board looked like, not only how fast it ran. */
 
-html[data-performance="true"] .mn-card {
+html[data-performance="true"] .mn-card:not(.is-selected) {
   box-shadow: var(--ky-hairline);
+}
+
+html[data-performance="true"] .mn-card-drawing:not(.is-selected) {
+  box-shadow: none;
+}
+
+html[data-performance="true"] .mn-card.is-selected {
+  box-shadow:
+    0 0 0 2px var(--ky-accent),
+    0 0 0 5px color-mix(in srgb, var(--ky-accent) 18%, transparent);
+}
+
+html[data-performance="true"] .mn-card.is-child.is-selected {
+  box-shadow:
+    0 0 0 2px var(--ky-accent),
+    inset 0 0 0 1px var(--ky-accent);
+}
+
+html[data-performance="true"] .mn-card-section.is-selected {
+  box-shadow: 0 0 0 2px var(--ky-accent);
+}
+
+html[data-performance="true"] .mn-card-drawing.is-selected {
+  box-shadow: 0 0 0 2px var(--ky-accent);
 }
 
 /* Backdrop blur is one of the most expensive effects on a software-rendered WebKitGTK. */

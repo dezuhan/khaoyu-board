@@ -22,6 +22,8 @@ import {
   cardHeightFor,
   columnChildren,
   getCard,
+  hasCustomHeight,
+  isAspectLockedCard,
   layoutColumns,
   MIN_SIZES,
   uid,
@@ -406,7 +408,7 @@ function onPointerDown(event) {
     if (!isResize && !interactive) {
       if (event.shiftKey) toggleSelection(card.id);
       else if (!state.selection.has(card.id)) setSelection([card.id]);
-    } else if (!isResize && !state.selection.has(card.id)) {
+    } else if (!state.selection.has(card.id)) {
       setSelection([card.id]);
     }
 
@@ -560,10 +562,16 @@ function beginResize(card, event) {
     const vertical = handle.includes("n") || handle.includes("s");
     const horizontal = handle.includes("e") || handle.includes("w");
     viewportEl.style.cursor = vertical && horizontal ? "nwse-resize" : vertical ? "ns-resize" : "ew-resize";
-  } else {
-    // Every other card, including rows and columns, only resizes horizontally.
+  } else if (card.type === "column") {
+    // Columns and rows derive height from their children, so they resize horizontally only.
     viewportEl.style.cursor = "ew-resize";
+  } else {
+    viewportEl.style.cursor = "nwse-resize";
   }
+  const el = cardElement(card.id);
+  const zoom = state.view.zoom || 1;
+  const measuredH = el ? Math.round(el.getBoundingClientRect().height / zoom) : 0;
+  const startH = measuredH > 0 ? measuredH : card.h;
   gesture = {
     type: "resize",
     id: card.id,
@@ -572,7 +580,9 @@ function beginResize(card, event) {
     startX: card.x,
     startY: card.y,
     startW: card.w,
-    startH: card.h,
+    startH,
+    hadCustomHeight: hasCustomHeight(card),
+    moved: false,
     minW: (MIN_SIZES[card.type] || [120, 60])[0],
     minH: (MIN_SIZES[card.type] || [120, 60])[1],
     colWidths:
@@ -821,6 +831,7 @@ function onPointerMove(event) {
       const world = worldOf(event);
       const dx = world.x - gesture.start.x;
       const dy = world.y - gesture.start.y;
+      if (Math.hypot(dx, dy) >= 1) gesture.moved = true;
       const handle = gesture.handle || "se";
       let x = gesture.startX;
       let y = gesture.startY;
@@ -863,9 +874,28 @@ function onPointerMove(event) {
           card.w = Math.max(gesture.minW, width);
           card.h = Math.max(gesture.minH, height);
         }
+      } else if (isAspectLockedCard(card)) {
+        // Aspect-locked cards (images and sketches) keep their proportions while scaling from both
+        // horizontal and vertical corner drags.
+        const scaleX = (gesture.startW + dx) / Math.max(1, gesture.startW);
+        const scaleY = (gesture.startH + dy) / Math.max(1, gesture.startH);
+        const minScale = Math.max(
+          gesture.minW / Math.max(1, gesture.startW),
+          gesture.minH / Math.max(1, gesture.startH)
+        );
+        const rawScale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY;
+        const scale = Math.max(minScale, rawScale);
+        let nextW = Math.max(gesture.minW, Math.round(gesture.startW * scale));
+        if (state.board?.snapToGrid) nextW = Math.max(gesture.minW, snap(nextW));
+        card.w = nextW;
+        card.h = cardHeightFor(card);
       } else {
-        card.w = Math.max(gesture.minW, width);
-        if (card.aspect || card.type === "image" || card.type === "sketch" || card.type === "video" || card.type === "map" || card.type === "color") {
+        card.w = Math.max(gesture.minW, Math.round(width));
+        if (gesture.hadCustomHeight || Math.abs(dy) >= 2) {
+          const nextH = Math.max(gesture.minH, Math.round(height));
+          card.customHeight = nextH;
+          card.h = nextH;
+        } else if (CARD_ASPECTS[card.type] || card.aspect) {
           card.h = cardHeightFor(card);
         }
         if (
@@ -875,7 +905,7 @@ function onPointerMove(event) {
           gesture.startW > 4
         ) {
           const ratio = Math.max(0.2, (card.w - 4) / (gesture.startW - 4));
-          card.colWidths = gesture.colWidths.map((width) => Math.max(40, width * ratio));
+          card.colWidths = gesture.colWidths.map((colWidth) => Math.max(40, colWidth * ratio));
         }
       }
       render("geometry");
@@ -922,7 +952,13 @@ function applyCardGeometry(card) {
   el.style.left = `${card.x}px`;
   el.style.top = `${card.y}px`;
   el.style.width = `${card.w}px`;
-  if (card.type === "column") el.style.height = `${card.h}px`;
+  if (
+    card.type === "column" ||
+    card.type === "section" ||
+    (!isAspectLockedCard(card) && hasCustomHeight(card))
+  ) {
+    el.style.height = `${card.h}px`;
+  }
   el.style.zIndex = String(zIndexFor(card));
 }
 
@@ -1163,6 +1199,7 @@ function onPointerUp(event) {
     return;
   }
   if (current.type === "resize") {
+    if (current.moved) dragEndedAt = Date.now();
     layoutColumns(state.board);
     preserveMediaForNextRender();
     markDirty("board");
@@ -1803,6 +1840,15 @@ function onCardDblClick(event) {
   if (!cardEl || !state.board) return;
   const card = getCard(state.board, cardEl.dataset.id);
   if (!card || card.locked) return;
+
+  if (event.target.closest('[data-role="resize"]')) {
+    if (hasCustomHeight(card) && card.type !== "column" && card.type !== "section") {
+      checkpoint();
+      delete card.customHeight;
+      markDirty("board");
+    }
+    return;
+  }
 
   if (card.type === "document") {
     window.dispatchEvent(new CustomEvent("mn:open-document", { detail: { cardId: card.id } }));
