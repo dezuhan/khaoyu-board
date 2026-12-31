@@ -22,6 +22,7 @@ concurrency:
 jobs:
   announce:
     name: Announce release on Discord
+    environment: BOT_DISCORD
     # Pre-release publications wait only when the release is promoted; a fresh
     # pre-release does not need a 30-minute runner.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
