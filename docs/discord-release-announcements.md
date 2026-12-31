@@ -34,15 +34,16 @@ The workflow in `.github/workflows/discord-release-announce.yml` announces stabl
    the bot to the Khaoyu Studio server.
 3. Turn on **User Settings > Advanced > Developer Mode**, right-click the `#releases` channel and
    select **Copy Channel ID**. It is the `DISCORD_RELEASE_CHANNEL_ID` secret.
-4. Add both repository secrets under **Settings > Secrets and variables > Actions > New repository
-   secret**, or run:
+4. The workflow runs in the `BOT_DISCORD` GitHub environment. Add both secrets under
+   **Settings > Environments > BOT_DISCORD > Environment secrets**, or run:
 
    ```bash
-   gh secret set DISCORD_BOT_TOKEN --repo dezuhan/khaoyu-board
-   gh secret set DISCORD_RELEASE_CHANNEL_ID --repo dezuhan/khaoyu-board
+   gh secret set DISCORD_BOT_TOKEN --repo dezuhan/khaoyu-board --env BOT_DISCORD
+   gh secret set DISCORD_RELEASE_CHANNEL_ID --repo dezuhan/khaoyu-board --env BOT_DISCORD
    ```
 
-   The workflow needs both secrets before the next release.
+   Repository secrets under **Settings > Secrets and variables > Actions** work as well. The
+   workflow needs both secrets before the next release.
 
 If the bot token is ever exposed, reset it in the Developer Portal and update the
 `DISCORD_BOT_TOKEN` secret.
