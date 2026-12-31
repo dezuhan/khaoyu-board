@@ -31,6 +31,9 @@ gestures and card resizing.
 
 ### Fixed
 
+- **Existing data survives the rename:** boards and assets from a Khaoyu Note install
+  (`com.dezuhan.khaoyunote`, `khaoyu-note.db`) are migrated to the Khaoyu Board data folder on the
+  first launch instead of starting from an empty database.
 - **Startup no longer hangs:** storage statistics and GPU detection run off the UI thread, GPU
   detection is cached, and the boot no longer waits for auth, settings and the board list one after
   another.

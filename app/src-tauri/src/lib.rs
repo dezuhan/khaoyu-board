@@ -24,11 +24,11 @@ const CURRENT_SCHEMA_VERSION: i64 = 3;
 pub const DB_FILE: &str = "khaoyu-board.db";
 const AUTO_BACKUP_PREFIX: &str = "auto-khaoyu-board-";
 const AUTO_BACKUP_KEEP: usize = 7;
-// Only used to find and migrate data written by releases before the rename. These values must keep
-// matching the identifiers those releases actually wrote, or the migration becomes a no-op and an
-// upgraded install starts on an empty database.
-const LEGACY_APP_IDENTIFIER: &str = "com.dezuhan.khaoyuboard";
-const LEGACY_DB_FILE: &str = "khaoyuboard.db";
+// Only used to find and migrate data written by Khaoyu Note releases before the rename. These
+// values must keep matching the identifiers those releases actually wrote, or the migration becomes
+// a no-op and an upgraded install starts on an empty database.
+const LEGACY_APP_IDENTIFIER: &str = "com.dezuhan.khaoyunote";
+const LEGACY_DB_FILE: &str = "khaoyu-note.db";
 const BLOCKED_ASSET_EXTENSIONS: &[&str] = &[
     "exe", "msi", "bat", "cmd", "ps1", "scr", "com", "dll", "jar", "vbs", "js", "lnk",
 ];
@@ -3809,19 +3809,19 @@ mod tests {
     #[test]
     fn legacy_data_folder_is_migrated_to_the_new_identity() {
         let parent = test_root("legacy-dir");
-        let legacy = parent.join(LEGACY_APP_IDENTIFIER);
+        // The pre-rename Khaoyu Note releases wrote to these names. Keep them literal here so a
+        // future rename of the constants cannot silently turn the migration into a no-op again.
+        let legacy = parent.join("com.dezuhan.khaoyunote");
         fs::create_dir_all(legacy.join("assets")).expect("legacy folders");
         {
-            let conn = Connection::open(legacy.join(LEGACY_DB_FILE)).expect("legacy db");
+            let conn = Connection::open(legacy.join("khaoyu-note.db")).expect("legacy db");
             conn.execute_batch(SCHEMA).expect("legacy schema");
             write_doc(&conn, &sample_doc("b_migrated", "Migrated", 1_700_000_000))
                 .expect("legacy board");
         }
         fs::write(legacy.join("assets").join("note.txt"), b"asset").expect("legacy asset");
 
-        // The legacy directory and the current root must have different names, otherwise the
-        // migration is a deliberate no-op when the identifiers are equal.
-        let new_root = parent.join("com.dezuhan.khaoyuboard-current");
+        let new_root = parent.join("com.dezuhan.khaoyuboard");
         migrate_legacy_data_dir(&new_root).expect("migration");
 
         assert!(new_root.join(DB_FILE).is_file());
