@@ -11,6 +11,35 @@ from it without copying a commit list.
 
 ## [Unreleased]
 
+## [0.37.3] - 2027-01-01
+
+The Khaoyu Board rename lands with desktop application zoom and fixes for startup stalls, pan/zoom
+gestures and card resizing.
+
+### Added
+
+- **Application zoom** in Settings > Appearance scales the desktop interface from 75% to 200% and is
+  remembered across launches. `Ctrl+Alt+=`, `Ctrl+Alt+-` and `Ctrl+Alt+0` change or reset it from
+  anywhere, and the shortcut is listed in Help > Keyboard shortcuts.
+
+### Changed
+
+- **Renamed to Khaoyu Board:** the product name, application identifier `com.dezuhan.khaoyuboard`,
+  database file `khaoyu-board.db`, MCP binary `khaoyu-board-mcp`, deep-link scheme `khaoyuboard://`,
+  data folder, `KHAOYU_BOARD_*` environment variables, backup folder `Documents/Khaoyu Board
+  Backups` and installer artifact names all use the new name.
+
+### Fixed
+
+- **Startup no longer hangs:** storage statistics and GPU detection run off the UI thread, GPU
+  detection is cached, and the boot no longer waits for auth, settings and the board list one after
+  another.
+- **Pan and zoom gestures:** middle-button drag and Space+drag pan no longer drop or stick, and
+  Ctrl+wheel zoom is captured globally so it no longer skips steps over cards or inner controls.
+- **Selection and resize:** selected cards keep their accent ring in Performance mode, and cards
+  resize vertically from the corner grip; image and sketch cards scale proportionally, and
+  double-clicking the grip clears a custom height.
+
 ## [0.37.2] - 2026-11-30
 
 Local-only maintenance release: the Workspace popover returns as a purely local board switcher, and
