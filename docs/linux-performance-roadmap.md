@@ -112,6 +112,7 @@ and writes the result JSON to `perf_benchmark_result`:
 {
   "frames": 240,
   "warmupFrames": 90,
+  "performanceMode": false,
   "cases": [
     { "label": "18 notes", "cards": 18, "tables": 0 },
     { "label": "Home", "current": true }
@@ -123,7 +124,8 @@ and writes the result JSON to `perf_benchmark_result`:
 `current: true` benchmarks the loaded board instead of a synthetic fixture. Run in a preview
 `XDG_DATA_HOME` so experiments do not touch real board data. The benchmark sets the board read-only
 while it runs and restores the original cards, connections, selection and view afterwards; it never
-saves a synthetic board.
+saves a synthetic board. `performanceMode` optionally forces the `data-performance` attribute for
+the run (`true` or `false`) and restores the previous UI state afterwards.
 
 Baseline and post-change records use a release build at 1440×900, 180 frames per scenario and 60
 warmup frames. The before-culling note comes from an earlier debug-build run of the same heavy

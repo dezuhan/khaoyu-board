@@ -65,7 +65,9 @@ export function normalizeBenchmarkRequest(raw = {}) {
   if (!scenarios.length) {
     throw new Error("At least one scenario is required: idle, pan or zoom");
   }
-  return { frames, warmupFrames, cases, scenarios: [...new Set(scenarios)] };
+  const performanceMode =
+    typeof raw.performanceMode === "boolean" ? raw.performanceMode : null;
+  return { frames, warmupFrames, performanceMode, cases, scenarios: [...new Set(scenarios)] };
 }
 
 export function summarizeBenchmarkFrames(intervals, longTasks = {}) {
@@ -407,11 +409,18 @@ export async function runBenchmark(rawRequest) {
   const graphics = await bridge.graphicsInfo().catch(() => null);
   const version = await bridge.appVersion().catch(() => "");
   const cases = [];
+  const root = document.documentElement;
+  const previousPerformance = root.dataset.performance;
+  if (config.performanceMode !== null) {
+    root.dataset.performance = config.performanceMode ? "true" : "false";
+  }
+  const runPerformanceMode = root.dataset.performance;
   try {
     for (const testCase of config.cases) {
       cases.push(await runBenchmarkCase(testCase, config, original));
     }
   } finally {
+    root.dataset.performance = previousPerformance;
     state.board.cards = original.cards;
     state.board.connections = original.connections;
     state.board.updatedAt = original.updatedAt;
@@ -438,7 +447,7 @@ export async function runBenchmark(rawRequest) {
       userAgent: navigator.userAgent,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       devicePixelRatio: window.devicePixelRatio,
-      performanceMode: document.documentElement.dataset.performance,
+      performanceMode: runPerformanceMode,
       webglRenderer: readWebglRenderer(),
       graphics,
     },

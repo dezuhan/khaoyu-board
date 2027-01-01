@@ -6,6 +6,7 @@ test("normalizes benchmark request defaults", () => {
   assert.deepEqual(normalizeBenchmarkRequest({}), {
     frames: 180,
     warmupFrames: 20,
+    performanceMode: null,
     cases: [{ label: "18 notes", cards: 18, tables: 0 }],
     scenarios: ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel", "drag"],
   });
@@ -15,11 +16,13 @@ test("normalizes custom cases, scenarios and labels", () => {
   const normalized = normalizeBenchmarkRequest({
     frames: 60,
     warmupFrames: 0,
+    performanceMode: false,
     cases: [{ cards: 500, tables: 120 }],
     scenarios: ["pan", "zoom", "unknown", "pan"],
   });
   assert.equal(normalized.frames, 60);
   assert.equal(normalized.warmupFrames, 0);
+  assert.equal(normalized.performanceMode, false);
   assert.deepEqual(normalized.cases, [{ label: "500 notes + 120 tables", cards: 500, tables: 120 }]);
   assert.deepEqual(normalized.scenarios, ["pan", "zoom"]);
 });
