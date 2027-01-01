@@ -340,15 +340,25 @@ The Performance pane also reports what is actually running, so the toggle is not
 (`UNMASKED_RENDERER_WEBGL`, `UNMASKED_VENDOR_WEBGL`, `VERSION`), `probeCpu()` reads
 `navigator.hardwareConcurrency`, `navigator.deviceMemory` and the platform, and the user agent
 supplies the WebView2/Chromium version. The pane shows "Current mode" from the stored preference
-(GPU hardware or CPU software rendering), so a pending restart is visible: the preference already
-says CPU while the live WebGL string still reports the hardware renderer until the restart. Long
-renderer strings are ellipsised with a `title` tooltip.
+or, on Linux when available, the applied WebKitGTK policy. A pending restart is visible: the
+preference already says CPU while the live policy or WebGL string still reports the hardware
+renderer until the restart. Long renderer strings are ellipsised with a `title` tooltip.
 
 On Linux the applied WebKitGTK hardware-acceleration policy is read back after the window is built,
 and `graphics_info` reports the session type, desktop, WebKitGTK version, requested and applied
 policy, system GPU names and active environment overrides. The copied performance HUD report
 includes that payload so a Linux stutter report carries the graphics environment with its frame
 numbers.
+
+On the measured 144 Hz Wayland host, WebKitGTK 2.54.6 caps `requestAnimationFrame` at about 60 Hz
+even with hardware acceleration enabled and `PreferPageRenderingUpdatesNear60FPS` disabled. The
+limit is upstream WebKitGTK/GTK ([WebKit bug 199376](https://bugs.webkit.org/show_bug.cgi?id=199376)),
+so the accepted Linux target is a steady 60 fps. The pane reads the applied policy back, so a
+request for `Always` can display as CPU when WebKitGTK rejects acceleration.
+
+On boards with at least 80 cards, `render.js` adds `is-offscreen` (`display: none`) to cards that
+fall fully outside the viewport plus a 320 px margin. Selected, edited and focused cards stay
+rendered. The nodes remain in the DOM and data model; only their layout and paint work is removed.
 
 The frontend also mirrors the settings JSON into `localStorage` so modules that cannot wait for an
 async invoke (the autosave decision in `store.js`) can read it synchronously.
@@ -566,5 +576,4 @@ step. This is simpler than a transaction-id scheme and is accurate for a single-
 - `tools/shots.mjs` and `scripts/screenshot.ps1` produce the screenshots used in the README.
 - `tools/serve.mjs` serves `app/web` on port 1430 for browser preview and Playwright runs when the
   Tauri dev server is not running.
-
 

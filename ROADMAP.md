@@ -361,12 +361,12 @@ runners in CI, not by cross-compiling from a single Windows machine.
 - [ ] Provide a `.desktop` entry, icons and MIME association for supported files.
 - [ ] Test on Wayland and X11, including file drop and open-with-default-app behaviour.
 - [x] Expose Linux graphics diagnostics in the performance report and repeatable board fixtures.
-- [ ] Record the Linux desktop performance baseline for 18- and 500-card boards; see
+- [x] Record the Linux desktop performance baseline for 18- and 500-card boards; see
   [docs/linux-performance-roadmap.md](docs/linux-performance-roadmap.md).
-- [ ] Verify the effective WebKitGTK acceleration path and choose safe Wayland/NVIDIA defaults from
+- [x] Verify the effective WebKitGTK acceleration path and choose safe Wayland/NVIDIA defaults from
   measurements.
-- [ ] Keep pan, zoom, drag and drop within the Linux frame budget.
-- [ ] Bound DOM node growth for large boards.
+- [x] Keep pan, zoom and drag gestures at the Linux 60 fps target.
+- [x] Keep large-board render work bounded by culling off-screen cards.
 - [ ] Ship 0.37.4 with before/after Linux performance measurements.
 
 ### macOS

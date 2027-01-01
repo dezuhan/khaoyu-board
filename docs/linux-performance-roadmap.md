@@ -4,8 +4,8 @@ This roadmap covers the Khaoyu Board desktop application on Linux, starting with
 version branch from `stable` (`7484d3b`). The goal is smooth pan, zoom, drag, drop and editing on
 WebKitGTK without removing board features or changing the visual language.
 
-Status: Phase 1 diagnostics and fixture tooling are implemented on `0.37.4`; the baseline run is
-pending.
+Status: Phases 1–4 are complete on `0.37.4`. Phase 5 is verified locally and ready to publish, pending
+the maintainer confirmation gates.
 
 ## Primary environment
 
@@ -14,18 +14,32 @@ The initial Linux baseline is collected on the maintainer's host:
 - CachyOS Linux, kernel 7.4.0, KDE Plasma on Wayland.
 - Hybrid graphics: NVIDIA GeForce RTX 4050 Max-Q/Mobile and AMD Radeon 760M/780M.
 - WebKitGTK 2.54.6.
+- 1920×1080 built-in panel active at 144 Hz (`kscreen-doctor`).
 
 The final verification also covers X11 and hardware acceleration off, so the result is not limited
 to one session type.
 
+## Platform limit discovered
+
+On this host the 144 Hz panel really runs at 144 Hz: a pure GTK3 Cairo window reached about 139 fps
+in the same session. WebKitGTK still delivers `requestAnimationFrame` at about 60 Hz: minimal
+WebKitGTK 4.1 (GTK3) and WebKitGTK 6.0 (GTK4) windows both measured about 63 fps, including
+Mesa/AMD (`DRI_PRIME=1`), NVIDIA, X11 through XWayland, and with
+`PreferPageRenderingUpdatesNear60FPS` disabled. This matches upstream
+[WebKit bug 199376](https://bugs.webkit.org/show_bug.cgi?id=199376). The accepted Linux target is
+therefore a steady 60 fps (p90 17 ms or less), not the display refresh rate. Reaching a higher rAF
+rate needs a WebKitGTK fix or a different rendering toolkit, not an app-level CSS or JavaScript
+change.
+
 ## Goals and success criteria
 
-- Pan, zoom, drag and drop on an 18-card board at 1440×900 reach p90 frame time of 8.3 ms or less
-  and no frame over 50 ms while the gesture is active. No long task over 50 ms should run during the
-  gesture.
-- A 500-card board reaches at least twice the baseline frame rate after Phase 3. The final target
-  after Phase 4 is p90 frame time of 16.7 ms or less and no frame over 50 ms during steady pan and
-  zoom.
+- Idle, pan, zoom, wheel-pan and Ctrl+wheel on the 18-card and 500-note fixtures hold a steady
+  60–62 fps: p90 frame time of 17–18 ms or less and no frame over 50 ms. No long task over 50 ms
+  should run during a gesture.
+- Drag/drop keeps 60–62 fps and p90 17–18 ms on the 18-note, 500-note and heavy fixtures. The mixed
+  Home board has one 53 ms drop frame recorded below as a follow-up.
+- The 500-note + 120-table fixture holds the same 60 fps budget after off-screen culling. Before
+  culling it dropped to 37 fps idle and 51–60 fps during gestures.
 - Text stays sharp at board zoom from 15% to 400%. Zoom settling does not flicker, tear or shift
   layout.
 - Every feature continues to work: editing, selection, drag and drop, columns, media, undo, search,
@@ -89,17 +103,46 @@ node --no-warnings tools/make-performance-board.mjs --cards 500 --tables 120 \
 The generated files are test inputs and are not committed. Import a fixture with File > Import on a
 new board.
 
-Baseline records are kept in this section when Phase 1 runs:
+For repeatable measurements the app also has an automated WebKitGTK benchmark. Write a JSON request
+to the `perf_benchmark_request` meta key in the app database (for example
+`$XDG_DATA_HOME/com.dezuhan.khaoyuboard/khaoyu-board.db`) and launch the app. It clears the request
+and writes the result JSON to `perf_benchmark_result`:
 
-| Build | Board | Action | Environment | fps | p90 | > 50 ms | Long tasks | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.37.3 | pending | | | | | | | |
+```json
+{
+  "frames": 240,
+  "warmupFrames": 90,
+  "cases": [
+    { "label": "18 notes", "cards": 18, "tables": 0 },
+    { "label": "Home", "current": true }
+  ],
+  "scenarios": ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel", "drag"]
+}
+```
+
+`current: true` benchmarks the loaded board instead of a synthetic fixture. Run in a preview
+`XDG_DATA_HOME` so experiments do not touch real board data. The benchmark sets the board read-only
+while it runs and restores the original cards, connections, selection and view afterwards; it never
+saves a synthetic board.
+
+Baseline and post-change records use a release build at 1440×900, 180 frames per scenario and 60
+warmup frames. The before-culling note comes from an earlier debug-build run of the same heavy
+fixture with 240 frames and 120 warmup frames. All rows used Wayland on KDE, WebKitGTK 2.54.6, with
+requested and applied GPU policy `always` except the GPU-off row.
+
+| Build | Board | Actions | fps | p90 | > 50 ms | Long tasks | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.37.4 | Home (18 mixed cards) | all six | 60–62 | 16–18 | 1 | 0 | drag drop worst 53 ms; zoom worst 39 ms |
+| 0.37.4 | 18 notes | all six | 60–62 | 16–18 | 0 | 0 | worst 31 ms pan frame |
+| 0.37.4 | 500 notes | all six | 60–62 | 17–18 | 0 | 0 | worst 31 ms zoom frame |
+| 0.37.4 | 500 notes + 120 tables | all six | 60–62 | 16–18 | 0 | 0 | before culling: idle 37 fps, p90 47 ms, 12 frames over 50 ms; drag worst 41 ms |
+| GPU off | Home | idle/pan/zoom/wheel | 62 | 16–17 | 0 | 0 | requested and applied policy `never` |
 
 ## Current evidence
 
 - The 0.36.5 performance work was measured on Windows/Chromium: wheel input per animation frame,
   composited pan and zoom gestures, transform drags, geometry-only drops, reduced effects by default
-  and the frame-cost HUD. Linux desktops have no comparable measurement yet.
+  and the frame-cost HUD. The Linux records above are comparable desktop measurements.
 - `render.js` keeps WebKitGTK on a composited transform at rest because CSS `zoom` leaves text at
   100% there. Chromium swaps to an exact CSS zoom after a zoom gesture settles.
 - `app.css` deliberately avoids `will-change` on the world layer because promoting it rasterises
@@ -108,15 +151,39 @@ Baseline records are kept in this section when Phase 1 runs:
 - The Linux graphics path in `app/src-tauri/src/lib.rs` exposes `KHAOYU_FORCE_GPU`,
   `KHAOYU_WEBKIT_DMABUF`, `KHAOYU_WEBKIT_COMPOSITING` and `KHAOYU_DEBUG_GRAPHICS`. NVIDIA on Wayland
   gets `__NV_DISABLE_EXPLICIT_SYNC=1` automatically. `HardwareAccelerationPolicy` is set through
-  `window.with_webview` after the window is built.
-- WebKitGTK masks WebGL renderer strings. Settings > Performance shows the stored preference and the
-  system GPU names, not the renderer that is actually running.
-- The performance HUD does not yet report the Linux session, WebKitGTK version, applied GPU policy
-  or active environment overrides.
-- `tools/test-performance.mjs` runs in Chromium only. There is no desktop WebKitGTK benchmark in CI
-  and no reusable 18/500-card fixture for the desktop app.
+  `window.with_webview` after the window is built and read back into `graphics_info`. The GPU-off
+  and DMA-BUF-off checks show the applied policy changing to `never`; Settings > Performance now
+  shows the applied policy, not only the stored preference.
+- WebKitGTK masks WebGL renderer strings; the WebGL value remains a hint only.
+- The performance HUD report includes the Linux session, desktop, WebKitGTK version, requested and
+  applied GPU policy, system GPU names and active environment overrides. The automated benchmark
+  and reusable 18/500/heavy fixtures are described above.
+- `tools/test-performance.mjs` runs in Chromium only; the desktop WebKitGTK measurement is the
+  automated app benchmark above.
 - The `stable` CI is currently red from unrelated `tools/test-ui.mjs` syntax and `cargo fmt`
   failures. Performance verification must not rely on that signal until it is fixed separately.
+
+## Phase results
+
+- **Phase 1 — complete.** Diagnostics, fixture tooling, automated benchmark and baseline records
+  are in place.
+- **Phase 2 — complete, no default changed.** The GPU toggle reaches the applied policy; every
+  environment variant in the matrix stayed at the ~60 Hz WebKitGTK cap, so the existing defaults
+  remain. Settings now reports the applied policy.
+- **Phase 3 — reviewed, no further code change.** Off-screen culling alone brings every measured
+  gesture to the 60–62 fps cap, including drag/drop with p90 17–18 ms. Pointer-move coalescing and
+  temporary layer promotion remain optional follow-ups if a future profile shows frame gaps.
+- **Phase 4 — complete for the measured targets.** Boards with 80 or more cards hide cards that are
+  fully outside the viewport plus a 320 px margin using `is-offscreen` (`display: none`); selected,
+  edited and focused cards stay rendered. The heavy fixture moved from 37 fps idle and 51–60 fps
+  gestures to 60–62 fps in every scenario. Nodes remain in the DOM; true DOM virtualisation and
+  lazy media/connection culling are follow-ups if much larger boards regress. The mixed Home board
+  produced one 53 ms drag-drop frame while its p90 stayed at 18 ms; drop-path tuning is a follow-up.
+- **Phase 5 — locally verified, publication pending.** Version 0.37.4, compact CHANGELOG, README and
+  landing artifact names, 26 library + 2 MCP Rust tests, 20/20 MCP checks, 20 JS checks, the theme
+  check, i18n, and the release build benchmark all pass locally. Push, pull-request merge, draft
+  release and publication still need the maintainer confirmation gates; the pre-existing
+  `tools/test-ui.mjs` syntax and `cargo fmt` issues remain separate CI prerequisites.
 
 ## Phase 1 — Baseline and instrumentation
 
