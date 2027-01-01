@@ -403,6 +403,10 @@ body.ky-scope {
   cursor: default;
 }
 
+.mn-card.is-offscreen {
+  display: none;
+}
+
 .mn-card.is-selected {
   box-shadow:
     0 0 0 2px var(--ky-accent),
