@@ -4,7 +4,7 @@
 import * as bridge from "./bridge.js";
 import { buildPerformanceBoard } from "./performance-fixture.js";
 import { render, renderView } from "./render.js";
-import { history, saveNow, state } from "./store.js";
+import { history, notify, saveNow, state } from "./store.js";
 
 const REQUEST_KEY = "perf_benchmark_request";
 const RESULT_KEY = "perf_benchmark_result";
@@ -338,6 +338,8 @@ async function runBenchmarkCase(testCase, config, original) {
   }
   state.board.updatedAt = original.updatedAt;
   state.selection = new Set();
+  state.connectionSelection = null;
+  notify("selection");
   resetView();
   render("board");
   await nextFrame();
@@ -349,6 +351,7 @@ async function runBenchmarkCase(testCase, config, original) {
   for (const name of config.scenarios) {
     state.selection = new Set();
     state.connectionSelection = null;
+    notify("selection");
     await nextFrame();
     if (name === "pan") scenarios.push(await measurePan(config.frames));
     else if (name === "zoom") scenarios.push(await measureZoom(config.frames));
@@ -419,6 +422,7 @@ export async function runBenchmark(rawRequest) {
     history.future.push(...original.future);
     render("board");
     renderView();
+    notify("selection");
     if (original.dirty && !original.readOnly) void saveNow().catch(() => {});
   }
   return {
