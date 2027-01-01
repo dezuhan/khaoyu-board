@@ -3,7 +3,7 @@
 // synthetic boards and stores the measured result in perf_benchmark_result.
 import * as bridge from "./bridge.js";
 import { buildPerformanceBoard } from "./performance-fixture.js";
-import { render, renderView } from "./render.js";
+import { render, renderSelection, renderView } from "./render.js";
 import { history, notify, saveNow, state } from "./store.js";
 
 const REQUEST_KEY = "perf_benchmark_request";
@@ -342,6 +342,7 @@ async function runBenchmarkCase(testCase, config, original) {
   state.board.updatedAt = original.updatedAt;
   state.selection = new Set();
   state.connectionSelection = null;
+  renderSelection();
   notify("selection");
   resetView();
   render("board");
@@ -354,6 +355,7 @@ async function runBenchmarkCase(testCase, config, original) {
   for (const name of config.scenarios) {
     state.selection = new Set();
     state.connectionSelection = null;
+    renderSelection();
     notify("selection");
     await nextFrame();
     if (name === "pan") scenarios.push(await measurePan(config.frames));
