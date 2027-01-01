@@ -4,7 +4,7 @@
 import * as bridge from "./bridge.js";
 import { buildPerformanceBoard } from "./performance-fixture.js";
 import { render, renderView } from "./render.js";
-import { saveNow, state } from "./store.js";
+import { history, saveNow, state } from "./store.js";
 
 const REQUEST_KEY = "perf_benchmark_request";
 const RESULT_KEY = "perf_benchmark_result";
@@ -14,7 +14,7 @@ const MAX_CASES = 6;
 const MAX_CARDS = 5000;
 const MAX_TABLES = 2000;
 const DEFAULT_CASES = [{ label: "18 notes", cards: 18, tables: 0 }];
-const DEFAULT_SCENARIOS = ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel"];
+const DEFAULT_SCENARIOS = ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel", "drag"];
 const SCENARIOS = new Set(DEFAULT_SCENARIOS);
 
 function nextFrame() {
@@ -224,8 +224,110 @@ async function measureCtrlWheel(frames) {
   });
 }
 
-async function runBenchmarkCase(testCase, config) {
-  if (!testCase.current) {
+function cloneJson(value) {
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+}
+
+async function measureDrag(frames) {
+  resetView();
+  await nextFrame();
+  const cardEl =
+    document.querySelector('.mn-card[data-type="note"]:not(.is-offscreen)') ||
+    document.querySelector(".mn-card:not(.is-offscreen)");
+  if (!cardEl) {
+    return { name: "drag", skipped: true, reason: "no visible card" };
+  }
+  const rect = cardEl.getBoundingClientRect();
+  const startX = rect.left + rect.width / 2;
+  const startY = rect.top + rect.height / 2;
+  const pointerId = 777;
+  const previousReadOnly = state.readOnly;
+  state.readOnly = false;
+  cardEl.dispatchEvent(
+    new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId,
+      pointerType: "mouse",
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX: startX,
+      clientY: startY,
+    }),
+  );
+  const started = cardEl.classList.contains("is-dragging");
+  state.readOnly = true;
+  if (!started) {
+    state.readOnly = previousReadOnly;
+    return { name: "drag", skipped: true, reason: "drag did not start" };
+  }
+  try {
+    return await measureScenario("drag", frames, (index, total) => {
+      const x = startX + (index + 1) * 1.5;
+      const y = startY + (index + 1) * 0.75;
+      if (index === total - 1) {
+        state.readOnly = false;
+        window.dispatchEvent(
+          new PointerEvent("pointerup", {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId,
+            pointerType: "mouse",
+            isPrimary: true,
+            button: 0,
+            buttons: 0,
+            clientX: x,
+            clientY: y,
+          }),
+        );
+        state.readOnly = true;
+      } else {
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId,
+            pointerType: "mouse",
+            isPrimary: true,
+            button: -1,
+            buttons: 1,
+            clientX: x,
+            clientY: y,
+          }),
+        );
+      }
+    });
+  } finally {
+    if (cardEl.classList.contains("is-dragging")) {
+      window.dispatchEvent(
+        new PointerEvent("pointercancel", {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId,
+          pointerType: "mouse",
+          isPrimary: true,
+          button: -1,
+          buttons: 0,
+          clientX: startX,
+          clientY: startY,
+        }),
+      );
+    }
+    state.readOnly = previousReadOnly;
+  }
+}
+
+async function runBenchmarkCase(testCase, config, original) {
+  if (testCase.current) {
+    state.board.cards = cloneJson(original.cards);
+    state.board.connections = cloneJson(original.connections || []);
+  } else {
     const fixture = buildPerformanceBoard({
       cards: testCase.cards,
       tables: testCase.tables,
@@ -234,6 +336,7 @@ async function runBenchmarkCase(testCase, config) {
     state.board.cards = fixture.cards;
     state.board.connections = fixture.connections;
   }
+  state.board.updatedAt = original.updatedAt;
   state.selection = new Set();
   resetView();
   render("board");
@@ -244,11 +347,14 @@ async function runBenchmarkCase(testCase, config) {
   for (let index = 0; index < config.warmupFrames; index += 1) await nextFrame();
   const scenarios = [];
   for (const name of config.scenarios) {
+    state.selection = new Set();
+    state.connectionSelection = null;
     await nextFrame();
     if (name === "pan") scenarios.push(await measurePan(config.frames));
     else if (name === "zoom") scenarios.push(await measureZoom(config.frames));
     else if (name === "wheel-pan") scenarios.push(await measureWheelPan(config.frames));
     else if (name === "ctrl-wheel") scenarios.push(await measureCtrlWheel(config.frames));
+    else if (name === "drag") scenarios.push(await measureDrag(config.frames));
     else {
       resetView();
       await nextFrame();
@@ -284,6 +390,10 @@ export async function runBenchmark(rawRequest) {
     readOnly: state.readOnly,
     dirty: state.dirty,
     saveState: state.saveState,
+    updatedAt: state.board.updatedAt,
+    connectionSelection: state.connectionSelection,
+    past: history.past.slice(),
+    future: history.future.slice(),
   };
   state.readOnly = true;
   const graphics = await bridge.graphicsInfo().catch(() => null);
@@ -291,16 +401,22 @@ export async function runBenchmark(rawRequest) {
   const cases = [];
   try {
     for (const testCase of config.cases) {
-      cases.push(await runBenchmarkCase(testCase, config));
+      cases.push(await runBenchmarkCase(testCase, config, original));
     }
   } finally {
     state.board.cards = original.cards;
     state.board.connections = original.connections;
+    state.board.updatedAt = original.updatedAt;
     state.selection = original.selection;
+    state.connectionSelection = original.connectionSelection;
     state.view = original.view;
     state.readOnly = original.readOnly;
     state.dirty = original.dirty;
     state.saveState = original.saveState;
+    history.past.length = 0;
+    history.past.push(...original.past);
+    history.future.length = 0;
+    history.future.push(...original.future);
     render("board");
     renderView();
     if (original.dirty && !original.readOnly) void saveNow().catch(() => {});

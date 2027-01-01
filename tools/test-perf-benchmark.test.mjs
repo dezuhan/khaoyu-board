@@ -7,7 +7,7 @@ test("normalizes benchmark request defaults", () => {
     frames: 180,
     warmupFrames: 20,
     cases: [{ label: "18 notes", cards: 18, tables: 0 }],
-    scenarios: ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel"],
+    scenarios: ["idle", "pan", "zoom", "wheel-pan", "ctrl-wheel", "drag"],
   });
 });
 
