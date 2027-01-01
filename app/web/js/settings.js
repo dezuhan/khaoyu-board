@@ -626,6 +626,19 @@ function pages() {
         const cpu = probeCpu();
         const gpuOn = settings.gpuAcceleration !== false;
         const isLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+        const appliedPolicy = isLinux ? systemGraphics?.linux?.appliedGpuPolicy : null;
+        const currentMode =
+          appliedPolicy === "always"
+            ? "GPU (hardware accelerated)"
+            : appliedPolicy === "never"
+              ? "CPU (software rendering)"
+              : appliedPolicy === "on-demand"
+                ? "GPU (on demand)"
+                : gpuOn
+                  ? isLinux && !gpu.available
+                    ? "GPU requested via WebKitGTK"
+                    : "GPU (hardware accelerated)"
+                  : "CPU (software rendering)";
         return [
           {
             type: "toggle",
@@ -638,14 +651,7 @@ function pages() {
               renderContent();
             },
           },
-          info(
-            t("performance.currentMode"),
-            gpuOn
-              ? isLinux && !gpu.available
-                ? "GPU requested via WebKitGTK"
-                : "GPU (hardware accelerated)"
-              : "CPU (software rendering)"
-          ),
+          info(t("performance.currentMode"), currentMode),
           {
             type: "toggle",
             label: t("performance.reducedEffects"),
@@ -671,7 +677,7 @@ function pages() {
           info("Platform", cpu.platform),
           info("WebView", webviewLabel()),
           note(
-            "GPU acceleration is applied by the Rust host when the window is created; the CPU fallback uses Chromium software rendering. Restart the app after changing it."
+            "GPU acceleration is applied by the Rust host when the window is created; the CPU fallback uses the platform software renderer. The current mode reflects what is running, so restart after changing it."
           ),
           ...(systemGraphics?.gpus?.length
             ? [
@@ -683,7 +689,7 @@ function pages() {
           ...(isLinux
             ? [
                 note(
-                  "Linux runs through WebKitGTK. This build now applies WebKit's hardware-acceleration policy from this toggle. WebGL renderer strings are masked, so the probe is only a hint. If it still feels slow, launch with KHAOYU_DEBUG_GRAPHICS=1 to log the policy and environment, or KHAOYU_FORCE_GPU=1 to clear inherited software-rendering variables. For NVIDIA + Wayland, __NV_DISABLE_EXPLICIT_SYNC=1 is applied automatically; WEBKIT_DISABLE_DMABUF_RENDERER=1 is the fallback when the window flickers."
+                  "Linux runs through WebKitGTK. The GPU toggle applies WebKit's hardware-acceleration policy on the next start, and Current mode reports the policy WebKitGTK actually applied. WebGL renderer strings are masked, so the probe is only a hint. If it still feels slow, launch with KHAOYU_DEBUG_GRAPHICS=1 to log the policy and environment, or KHAOYU_FORCE_GPU=1 to clear inherited software-rendering variables. For NVIDIA + Wayland, __NV_DISABLE_EXPLICIT_SYNC=1 is applied automatically; WEBKIT_DISABLE_DMABUF_RENDERER=1 is the fallback when the window flickers."
                 ),
               ]
             : []),
@@ -2191,4 +2197,3 @@ function escape(value) {
 // Kick the async path + app data folder lazily.
 loadPath();
 window.addEventListener("mn:settings-changed", () => applyGlobalSettings());
-
