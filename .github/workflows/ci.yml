@@ -61,7 +61,9 @@ jobs:
         run: node --test tools/test-release-announce.test.mjs
 
       - name: Performance fixture and report tests
-        run: node --test tools/test-performance-board.test.mjs tools/test-perf-report.test.mjs
+        run: >-
+          node --test tools/test-performance-board.test.mjs tools/test-perf-report.test.mjs
+          tools/test-perf-benchmark.test.mjs
 
       - name: Translation coverage
         run: node tools/i18n-audit.mjs

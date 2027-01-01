@@ -22,6 +22,7 @@ import { backfillLinkHeaders } from "./actions.js";
 import { initSetupGate } from "./setup.js";
 import { initLanguage } from "./i18n.js";
 import { initPerfOverlay } from "./perf-overlay.js";
+import { maybeRunBenchmark } from "./perf-benchmark.js";
 
 const refs = {
   viewport: document.getElementById("viewport"),
@@ -128,6 +129,7 @@ async function boot() {
   document.fonts?.ready.then(() => {
     if (state.board) render("geometry");
   });
+  void maybeRunBenchmark();
 }
 
 boot().catch((error) => {
