@@ -59,6 +59,7 @@ export function initRender(refs) {
   worldEl = refs.world;
   cardsEl = refs.cards;
   connEl = refs.connections;
+  window.addEventListener("resize", updateViewportCulling);
   cardsEl.addEventListener(
     "scroll",
     (event) => {
@@ -909,6 +910,7 @@ export function render(kind = "board") {
   applyAllGeometry();
   renderSelection();
   renderConnections();
+  updateViewportCulling();
   if (kind === "view" || kind === "board") renderView();
   for (const card of visibleCards(state.board)) {
     if (card.type === "sketch") paintSketch(cardElement(card.id), card);
@@ -922,6 +924,7 @@ export function render(kind = "board") {
     layoutColumns(state.board);
     applyAllGeometry();
     renderConnections();
+    updateViewportCulling();
   });
 }
 
@@ -1104,6 +1107,51 @@ function endViewGesture() {
   });
 }
 
+const OFFSCREEN_CULL_MIN_CARDS = 80;
+const OFFSCREEN_CULL_MARGIN = 320;
+
+// Cards outside the viewport still exist in the document and data model, but keeping hundreds of
+// them in the render tree makes WebKitGTK repaint/rasterise work that is never visible. Hide only
+// cards that are fully outside the viewport plus a margin, and keep edited or focused cards
+// rendered. Selected off-screen cards stay selected in the model and reveal their ring when they
+// come back into view; keeping every selected card rendered would defeat culling after Select all.
+function updateViewportCulling() {
+  if (!cardsEl || !viewportEl || !state.board) return;
+  const cards = state.board.cards;
+  const width = viewportEl.clientWidth;
+  const height = viewportEl.clientHeight;
+  const enabled = cards.length >= OFFSCREEN_CULL_MIN_CARDS;
+  if (!enabled || width <= 0 || height <= 0) {
+    for (const el of cardsEl.children) {
+      if (el.classList.contains("is-offscreen")) el.classList.remove("is-offscreen");
+    }
+    return;
+  }
+  const zoom = state.view.zoom || 1;
+  const margin = OFFSCREEN_CULL_MARGIN / zoom;
+  const left = -state.view.x / zoom - margin;
+  const top = -state.view.y / zoom - margin;
+  const right = (width - state.view.x) / zoom + margin;
+  const bottom = (height - state.view.y) / zoom + margin;
+  const byId = new Map();
+  for (const card of cards) byId.set(card.id, card);
+  const active = document.activeElement;
+  for (const el of cardsEl.children) {
+    const card = byId.get(el.dataset.id);
+    if (!card) continue;
+    const x = Number(card.x) || 0;
+    const y = Number(card.y) || 0;
+    const cardWidth = Number(card.w) || 0;
+    const cardHeight = Number(card.h) || 0;
+    const onScreen = x < right && x + cardWidth > left && y < bottom && y + cardHeight > top;
+    const keep = onScreen || state.editing?.id === card.id || (active && el.contains(active));
+    const hidden = !keep;
+    if (el.classList.contains("is-offscreen") !== hidden) {
+      el.classList.toggle("is-offscreen", hidden);
+    }
+  }
+}
+
 export function renderView() {
   if (!worldEl) return;
   const zoom = state.view.zoom;
@@ -1154,6 +1202,7 @@ export function renderView() {
       viewportEl.style.backgroundPosition = `${state.view.x}px ${state.view.y}px`;
     }
   }
+  updateViewportCulling();
 }
 
 export function renderSelection() {

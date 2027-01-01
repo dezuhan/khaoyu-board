@@ -1,6 +1,6 @@
 [package]
 name = "khaoyu-board"
-version = "0.37.3"
+version = "0.37.4"
 description = "Local-first visual notes and boards"
 edition = "2021"
 rust-version = "1.90"
@@ -54,4 +54,3 @@ windows-sys = { version = "0.61", features = [
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
-

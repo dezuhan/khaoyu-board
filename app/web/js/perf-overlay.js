@@ -4,6 +4,8 @@
 // measures delivered animation frames, not script work, so a frame that took too long anywhere in the
 // pipeline shows up as a gap. Click it to copy a report that can be pasted into an issue.
 
+import * as bridge from "./bridge.js";
+
 const WINDOW_FRAMES = 240;
 const SHORTCUT = { key: "p", ctrl: true, alt: true, shift: true };
 const SAMPLE_MS = 250;
@@ -47,7 +49,7 @@ function createHud() {
 
   hud = document.createElement("div");
   hud.className = "mn-perf-hud";
-  hud.title = "Klik untuk menyalin laporan performa";
+  hud.title = "Click to copy the performance report";
   hud.addEventListener("click", () => void copyReport());
   document.body.append(hud);
 }
@@ -151,25 +153,77 @@ function stop() {
   return stats();
 }
 
-function report() {
-  const s = stats();
-  return [
+export function formatPerformanceReport({
+  stats: s,
+  gpuInfo,
+  graphics,
+  viewport,
+  pixelRatio,
+  cards,
+  domNodes,
+  userAgent,
+  performanceMode,
+  now = new Date(),
+}) {
+  const lines = [
     `Khaoyu Board performance report`,
-    `when: ${new Date().toISOString()}`,
+    `when: ${now.toISOString()}`,
     `fps: ${s.fps}`,
     `frame ms: median ${s.median}, p90 ${s.p90}, p99 ${s.p99}, worst ${s.worst}`,
     `frames over 25ms: ${s.over25}, over 50ms: ${s.over50}`,
     `long tasks: ${s.longTasks}, longest ${s.longestTask}ms, total ${s.longTaskTotal}ms`,
-    `window: ${window.innerWidth}x${window.innerHeight} @ ${window.devicePixelRatio}x`,
-    `cards: ${document.querySelectorAll(".mn-card").length}, DOM nodes: ${document.querySelectorAll("*").length}`,
+    `window: ${viewport.width}x${viewport.height} @ ${pixelRatio}x`,
+    `cards: ${cards}, DOM nodes: ${domNodes}`,
     `gpu: ${gpuInfo}`,
-    `ua: ${navigator.userAgent}`,
-    `performance mode: ${document.documentElement.dataset.performance}`,
-  ].join("\n");
+    `ua: ${userAgent}`,
+    `performance mode: ${performanceMode}`,
+  ];
+  if (graphics) {
+    lines.push(`platform: ${graphics.platform || "unknown"}`);
+    lines.push(`gpu enabled: ${graphics.gpuEnabled ?? "unknown"}`);
+    lines.push(`system gpus: ${(graphics.gpus || []).join("; ") || "none reported"}`);
+    if (graphics.linux) {
+      const linux = graphics.linux;
+      lines.push(
+        `linux session: ${linux.session || "unknown"}${linux.desktop ? ` (${linux.desktop})` : ""}`,
+      );
+      lines.push(`webkitgtk: ${linux.webkitGtkVersion || "unknown"}`);
+      lines.push(
+        `gpu policy: requested ${linux.requestedGpuPolicy || "unknown"}, ` +
+          `applied ${linux.appliedGpuPolicy || "unknown"}`,
+      );
+      lines.push(`graphics env: ${JSON.stringify(linux.environment || {})}`);
+    }
+  } else {
+    lines.push("graphics info: unavailable");
+  }
+  return lines.join("\n");
+}
+
+function report(graphics) {
+  return formatPerformanceReport({
+    stats: stats(),
+    gpuInfo,
+    graphics,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    pixelRatio: window.devicePixelRatio,
+    cards: document.querySelectorAll(".mn-card").length,
+    domNodes: document.querySelectorAll("*").length,
+    userAgent: navigator.userAgent,
+    performanceMode: document.documentElement.dataset.performance,
+  });
+}
+
+async function readGraphics() {
+  try {
+    return await bridge.graphicsInfo();
+  } catch {
+    return null;
+  }
 }
 
 async function copyReport() {
-  const text = report();
+  const text = report(await readGraphics());
   try {
     await navigator.clipboard.writeText(text);
     if (hud) hud.dataset.copied = "1";

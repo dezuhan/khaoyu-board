@@ -11,6 +11,36 @@ from it without copying a commit list.
 
 ## [Unreleased]
 
+## [0.37.4] - 2027-01-01
+
+A Linux performance and release-automation patch: large boards stay smooth, the Performance pane
+reports the graphics policy WebKitGTK actually applied, and stable releases are announced on
+Discord.
+
+### Added
+
+- **Release announcements on Discord:** the `#releases` channel receives release notes automatically
+  30 minutes after a stable release is published, once the release is still published and is not a
+  draft or pre-release.
+
+### Performance
+
+- **Large Linux boards stay smooth:** cards fully outside the viewport are no longer laid out or
+  painted when a board has 80 or more cards. The 500-note + 120-table fixture rose from 37–51 fps in
+  idle and gesture measurements to a steady 60 fps.
+
+### Changed
+
+- **Applied graphics policy on Linux:** Settings > Performance now reports the hardware-acceleration
+  policy WebKitGTK actually applied; a requested GPU mode can display as CPU when the driver
+  fallback rejects acceleration.
+
+### Fixed
+
+- **GPU acceleration off no longer shows a black window on Linux:** the software fallback now
+  disables the WebKitGTK DMA-BUF renderer before the window is created, so the UI paints instead
+  of presenting a black webview on NVIDIA/Wayland.
+
 ## [0.37.3] - 2027-01-01
 
 The Khaoyu Board rename lands with desktop application zoom and fixes for startup stalls, pan/zoom
