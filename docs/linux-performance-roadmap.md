@@ -4,6 +4,9 @@ This roadmap covers the Khaoyu Board desktop application on Linux, starting with
 version branch from `stable` (`7484d3b`). The goal is smooth pan, zoom, drag, drop and editing on
 WebKitGTK without removing board features or changing the visual language.
 
+Status: Phase 1 diagnostics and fixture tooling are implemented on `0.37.4`; the baseline run is
+pending.
+
 ## Primary environment
 
 The initial Linux baseline is collected on the maintainer's host:
@@ -34,6 +37,10 @@ The existing frame-cost HUD is the source of truth for interactive measurements.
 `Ctrl+Alt+Shift+P` (or load the app with `?perf=1`), then click the HUD to copy a report. It reports
 fps, median/p90/p99/worst frame time, frames over 25 ms and 50 ms, long tasks, card and DOM counts,
 the GPU string, the user agent and the reduced-effects state.
+
+The copied report also includes the platform, GPU enablement and system GPU names. On Linux it adds
+the session type, desktop, WebKitGTK version, requested and applied hardware-acceleration policy and
+active graphics environment overrides.
 
 Use a fixed 1440×900 window, run every scenario twice and record the median. Each record includes:
 
@@ -70,9 +77,17 @@ Environment matrix:
 - Reduced effects on and off.
 - Application zoom at 100%, 125% and 150%.
 
-Phase 1 adds `tools/make-performance-board.mjs` to generate fixture JSON with the same model the
-app uses. The generated files are test inputs and are not committed. Import a fixture with
-File > Import on a new board.
+Generate fixtures with `tools/make-performance-board.mjs`, which uses the same model as the app:
+
+```bash
+node --no-warnings tools/make-performance-board.mjs --cards 18 --out /tmp/khaoyu-perf-18.json
+node --no-warnings tools/make-performance-board.mjs --cards 500 --out /tmp/khaoyu-perf-500.json
+node --no-warnings tools/make-performance-board.mjs --cards 500 --tables 120 \
+  --out /tmp/khaoyu-perf-heavy.json
+```
+
+The generated files are test inputs and are not committed. Import a fixture with File > Import on a
+new board.
 
 Baseline records are kept in this section when Phase 1 runs:
 

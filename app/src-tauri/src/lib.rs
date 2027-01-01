@@ -3136,12 +3136,35 @@ async fn storage_stats(app: tauri::AppHandle) -> Result<Value, String> {
 }
 
 #[cfg(target_os = "linux")]
+static LINUX_APPLIED_GPU_POLICY: OnceLock<&'static str> = OnceLock::new();
+
+#[cfg(target_os = "linux")]
+fn linux_env_matches(name: &str, value: &str) -> bool {
+    std::env::var(name).ok().as_deref() == Some(value)
+}
+
+#[cfg(target_os = "linux")]
+fn linux_env_is_set(name: &str) -> bool {
+    std::env::var_os(name).is_some()
+}
+
+#[cfg(target_os = "linux")]
+fn linux_gpu_policy_name(policy: webkit2gtk::HardwareAccelerationPolicy) -> &'static str {
+    match policy {
+        webkit2gtk::HardwareAccelerationPolicy::Always => "always",
+        webkit2gtk::HardwareAccelerationPolicy::Never => "never",
+        webkit2gtk::HardwareAccelerationPolicy::OnDemand => "on-demand",
+        _ => "unknown",
+    }
+}
+
+#[cfg(target_os = "linux")]
 fn apply_linux_graphics_environment() {
     // Only opt-in overrides here. Disabling DMABUF/compositing globally would benchmark every
     // Linux user on the software path, including machines where WebKitGTK is fully accelerated.
-    let forced = std::env::var("KHAOYU_FORCE_GPU").ok().as_deref() == Some("1");
-    let dbmabuf_off = std::env::var("KHAOYU_WEBKIT_DMABUF").ok().as_deref() == Some("0");
-    let compositing_off = std::env::var("KHAOYU_WEBKIT_COMPOSITING").ok().as_deref() == Some("0");
+    let forced = linux_env_matches("KHAOYU_FORCE_GPU", "1");
+    let dbmabuf_off = linux_env_matches("KHAOYU_WEBKIT_DMABUF", "0");
+    let compositing_off = linux_env_matches("KHAOYU_WEBKIT_COMPOSITING", "0");
     if forced {
         std::env::remove_var("WEBKIT_DISABLE_DMABUF_RENDERER");
         std::env::remove_var("WEBKIT_DISABLE_COMPOSITING_MODE");
@@ -3157,12 +3180,12 @@ fn apply_linux_graphics_environment() {
     // WebKitGTK explicit-sync protocol failure. Users can still override it themselves.
     let nvidia = Path::new("/proc/driver/nvidia/version").exists();
     if nvidia
-        && std::env::var_os("WAYLAND_DISPLAY").is_some()
-        && std::env::var_os("__NV_DISABLE_EXPLICIT_SYNC").is_none()
+        && linux_env_is_set("WAYLAND_DISPLAY")
+        && !linux_env_is_set("__NV_DISABLE_EXPLICIT_SYNC")
     {
         std::env::set_var("__NV_DISABLE_EXPLICIT_SYNC", "1");
     }
-    if std::env::var("KHAOYU_DEBUG_GRAPHICS").ok().as_deref() == Some("1") {
+    if linux_env_matches("KHAOYU_DEBUG_GRAPHICS", "1") {
         eprintln!(
             "khaoyu-board: linux graphics forced_gpu={forced} dmabuf_off={dbmabuf_off}              compositing_off={compositing_off} nvidia={nvidia} wayland={}",
             std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "no".into())
@@ -3256,6 +3279,49 @@ fn detect_system_gpus() -> Vec<String> {
 
 static CACHED_SYSTEM_GPUS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
 
+#[cfg(target_os = "linux")]
+fn linux_graphics_info(gpu_enabled: bool) -> Value {
+    use webkit2gtk::ffi;
+    let session_type = std::env::var("XDG_SESSION_TYPE")
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let session = if session_type == "wayland"
+        || (session_type.is_empty() && linux_env_is_set("WAYLAND_DISPLAY"))
+    {
+        "wayland"
+    } else if session_type == "x11" || (session_type.is_empty() && linux_env_is_set("DISPLAY")) {
+        "x11"
+    } else {
+        "unknown"
+    };
+    let (major, minor, micro) = unsafe {
+        (
+            ffi::webkit_get_major_version(),
+            ffi::webkit_get_minor_version(),
+            ffi::webkit_get_micro_version(),
+        )
+    };
+    let webkit_version = format!("{major}.{minor}.{micro}");
+    json!({
+        "session": session,
+        "desktop": std::env::var("XDG_CURRENT_DESKTOP")
+            .ok()
+            .filter(|value| !value.is_empty()),
+        "webkitGtkVersion": webkit_version,
+        "requestedGpuPolicy": if gpu_enabled { "always" } else { "never" },
+        "appliedGpuPolicy": LINUX_APPLIED_GPU_POLICY.get().copied().unwrap_or("unknown"),
+        "environment": {
+            "forceGpu": linux_env_matches("KHAOYU_FORCE_GPU", "1"),
+            "requestedDmabufOff": linux_env_matches("KHAOYU_WEBKIT_DMABUF", "0"),
+            "requestedCompositingOff": linux_env_matches("KHAOYU_WEBKIT_COMPOSITING", "0"),
+            "disableDmabufRenderer": linux_env_is_set("WEBKIT_DISABLE_DMABUF_RENDERER"),
+            "disableCompositingMode": linux_env_is_set("WEBKIT_DISABLE_COMPOSITING_MODE"),
+            "nvDisableExplicitSync": linux_env_is_set("__NV_DISABLE_EXPLICIT_SYNC"),
+            "libglAlwaysSoftware": linux_env_is_set("LIBGL_ALWAYS_SOFTWARE"),
+        }
+    })
+}
+
 #[tauri::command]
 async fn graphics_info(db: State<'_, AppDb>) -> Result<Value, String> {
     let gpu_enabled = db.0.lock().map(|conn| gpu_enabled(&conn)).unwrap_or(true);
@@ -3264,10 +3330,15 @@ async fn graphics_info(db: State<'_, AppDb>) -> Result<Value, String> {
     })
     .await
     .map_err(|error| error.to_string())?;
+    #[cfg(target_os = "linux")]
+    let linux = linux_graphics_info(gpu_enabled);
+    #[cfg(not(target_os = "linux"))]
+    let linux = Value::Null;
     Ok(json!({
         "platform": std::env::consts::OS,
         "gpuEnabled": gpu_enabled,
         "gpus": gpus,
+        "linux": linux,
     }))
 }
 
@@ -3447,6 +3518,9 @@ pub fn run() {
                 let _ = window.with_webview(move |webview| {
                     if let Some(settings) = webview.inner().settings() {
                         settings.set_hardware_acceleration_policy(policy);
+                        let _ = LINUX_APPLIED_GPU_POLICY.set(linux_gpu_policy_name(
+                            settings.hardware_acceleration_policy(),
+                        ));
                     }
                 });
             }
@@ -4228,5 +4302,36 @@ mod tests {
         .expect("write app_zoom");
         assert_eq!(saved_app_zoom(&conn), 1.5);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_graphics_info_reports_expected_fields() {
+        use webkit2gtk::HardwareAccelerationPolicy;
+
+        assert_eq!(
+            linux_gpu_policy_name(HardwareAccelerationPolicy::Always),
+            "always"
+        );
+        assert_eq!(
+            linux_gpu_policy_name(HardwareAccelerationPolicy::Never),
+            "never"
+        );
+        assert_eq!(
+            linux_gpu_policy_name(HardwareAccelerationPolicy::OnDemand),
+            "on-demand"
+        );
+
+        let enabled = linux_graphics_info(true);
+        assert!(enabled["session"].is_string());
+        assert_eq!(enabled["requestedGpuPolicy"], "always");
+        assert!(enabled["appliedGpuPolicy"].is_string());
+        let version = enabled["webkitGtkVersion"]
+            .as_str()
+            .expect("WebKitGTK version");
+        assert_eq!(version.split('.').count(), 3);
+        assert!(enabled["environment"]["forceGpu"].is_boolean());
+        assert!(enabled["environment"]["nvDisableExplicitSync"].is_boolean());
+        assert_eq!(linux_graphics_info(false)["requestedGpuPolicy"], "never");
     }
 }

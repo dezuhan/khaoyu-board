@@ -344,6 +344,12 @@ supplies the WebView2/Chromium version. The pane shows "Current mode" from the s
 says CPU while the live WebGL string still reports the hardware renderer until the restart. Long
 renderer strings are ellipsised with a `title` tooltip.
 
+On Linux the applied WebKitGTK hardware-acceleration policy is read back after the window is built,
+and `graphics_info` reports the session type, desktop, WebKitGTK version, requested and applied
+policy, system GPU names and active environment overrides. The copied performance HUD report
+includes that payload so a Linux stutter report carries the graphics environment with its frame
+numbers.
+
 The frontend also mirrors the settings JSON into `localStorage` so modules that cannot wait for an
 async invoke (the autosave decision in `store.js`) can read it synchronously.
 

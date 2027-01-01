@@ -360,6 +360,7 @@ runners in CI, not by cross-compiling from a single Windows machine.
 - [ ] Build Flatpak against a pinned runtime; declare filesystem and network permissions explicitly.
 - [ ] Provide a `.desktop` entry, icons and MIME association for supported files.
 - [ ] Test on Wayland and X11, including file drop and open-with-default-app behaviour.
+- [x] Expose Linux graphics diagnostics in the performance report and repeatable board fixtures.
 - [ ] Record the Linux desktop performance baseline for 18- and 500-card boards; see
   [docs/linux-performance-roadmap.md](docs/linux-performance-roadmap.md).
 - [ ] Verify the effective WebKitGTK acceleration path and choose safe Wayland/NVIDIA defaults from
