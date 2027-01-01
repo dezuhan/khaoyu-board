@@ -156,6 +156,10 @@ requested and applied GPU policy `always` except the GPU-off row.
   `window.with_webview` after the window is built and read back into `graphics_info`. The GPU-off
   and DMA-BUF-off checks show the applied policy changing to `never`; Settings > Performance now
   shows the applied policy, not only the stored preference.
+- WebKitGTK 2.54 with `HardwareAccelerationPolicy::Never` and the DMA-BUF renderer enabled paints a
+  black webview on NVIDIA/Wayland. With the GPU setting off, the host now sets
+  `WEBKIT_DISABLE_DMABUF_RENDERER=1` before the window is created; the software fallback paints
+  correctly on the same host.
 - WebKitGTK masks WebGL renderer strings; the WebGL value remains a hint only.
 - The performance HUD report includes the Linux session, desktop, WebKitGTK version, requested and
   applied GPU policy, system GPU names and active environment overrides. The automated benchmark

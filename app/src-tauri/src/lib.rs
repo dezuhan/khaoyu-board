@@ -3159,7 +3159,7 @@ fn linux_gpu_policy_name(policy: webkit2gtk::HardwareAccelerationPolicy) -> &'st
 }
 
 #[cfg(target_os = "linux")]
-fn apply_linux_graphics_environment() {
+fn apply_linux_graphics_environment(gpu_enabled: bool) {
     // Only opt-in overrides here. Disabling DMABUF/compositing globally would benchmark every
     // Linux user on the software path, including machines where WebKitGTK is fully accelerated.
     let forced = linux_env_matches("KHAOYU_FORCE_GPU", "1");
@@ -3169,6 +3169,12 @@ fn apply_linux_graphics_environment() {
         std::env::remove_var("WEBKIT_DISABLE_DMABUF_RENDERER");
         std::env::remove_var("WEBKIT_DISABLE_COMPOSITING_MODE");
         std::env::remove_var("LIBGL_ALWAYS_SOFTWARE");
+    }
+    // WebKitGTK 2.54 with HardwareAccelerationPolicy::Never and the DMA-BUF renderer enabled
+    // presents a black webview on NVIDIA/Wayland. Disabling DMA-BUF before the window exists makes
+    // the software fallback paint correctly.
+    if !gpu_enabled {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
     if dbmabuf_off {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
@@ -3475,7 +3481,7 @@ pub fn run() {
             let gpu = gpu_enabled(&conn);
             let app_zoom = saved_app_zoom(&conn);
             #[cfg(target_os = "linux")]
-            apply_linux_graphics_environment();
+            apply_linux_graphics_environment(gpu);
             app.manage(AppDb(Mutex::new(conn)));
             app.manage(AuthState(Mutex::new(None)));
             app.manage(PendingDeepLink(Mutex::new(None)));

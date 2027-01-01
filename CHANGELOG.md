@@ -35,6 +35,12 @@ Discord.
   policy WebKitGTK actually applied; a requested GPU mode can display as CPU when the driver
   fallback rejects acceleration.
 
+### Fixed
+
+- **GPU acceleration off no longer shows a black window on Linux:** the software fallback now
+  disables the WebKitGTK DMA-BUF renderer before the window is created, so the UI paints instead
+  of presenting a black webview on NVIDIA/Wayland.
+
 ## [0.37.3] - 2027-01-01
 
 The Khaoyu Board rename lands with desktop application zoom and fixes for startup stalls, pan/zoom

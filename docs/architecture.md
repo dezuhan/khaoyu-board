@@ -350,6 +350,10 @@ policy, system GPU names and active environment overrides. The copied performanc
 includes that payload so a Linux stutter report carries the graphics environment with its frame
 numbers.
 
+When the GPU setting is off, the host sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` before creating the
+window. WebKitGTK 2.54 with `HardwareAccelerationPolicy::Never` and the DMA-BUF renderer enabled
+presents a black webview on NVIDIA/Wayland; the DMA-BUF-disabled software path paints correctly.
+
 On the measured 144 Hz Wayland host, WebKitGTK 2.54.6 caps `requestAnimationFrame` at about 60 Hz
 even with hardware acceleration enabled and `PreferPageRenderingUpdatesNear60FPS` disabled. The
 limit is upstream WebKitGTK/GTK ([WebKit bug 199376](https://bugs.webkit.org/show_bug.cgi?id=199376)),
