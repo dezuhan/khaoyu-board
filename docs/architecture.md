@@ -357,8 +357,9 @@ so the accepted Linux target is a steady 60 fps. The pane reads the applied poli
 request for `Always` can display as CPU when WebKitGTK rejects acceleration.
 
 On boards with at least 80 cards, `render.js` adds `is-offscreen` (`display: none`) to cards that
-fall fully outside the viewport plus a 320 px margin. Selected, edited and focused cards stay
-rendered. The nodes remain in the DOM and data model; only their layout and paint work is removed.
+fall fully outside the viewport plus a 320 px margin. Edited and focused cards stay rendered;
+selected off-screen cards stay selected in the model and show their ring when they return to the
+viewport. The nodes remain in the DOM and data model; only their layout and paint work is removed.
 
 The frontend also mirrors the settings JSON into `localStorage` so modules that cannot wait for an
 async invoke (the autosave decision in `store.js`) can read it synchronously.
@@ -576,4 +577,3 @@ step. This is simpler than a transaction-id scheme and is accurate for a single-
 - `tools/shots.mjs` and `scripts/screenshot.ps1` produce the screenshots used in the README.
 - `tools/serve.mjs` serves `app/web` on port 1430 for browser preview and Playwright runs when the
   Tauri dev server is not running.
-

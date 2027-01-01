@@ -1112,8 +1112,9 @@ const OFFSCREEN_CULL_MARGIN = 320;
 
 // Cards outside the viewport still exist in the document and data model, but keeping hundreds of
 // them in the render tree makes WebKitGTK repaint/rasterise work that is never visible. Hide only
-// cards that are fully outside the viewport plus a margin, and keep selected, edited or focused
-// cards rendered so interaction and accessibility state never disappear under the user.
+// cards that are fully outside the viewport plus a margin, and keep edited or focused cards
+// rendered. Selected off-screen cards stay selected in the model and reveal their ring when they
+// come back into view; keeping every selected card rendered would defeat culling after Select all.
 function updateViewportCulling() {
   if (!cardsEl || !viewportEl || !state.board) return;
   const cards = state.board.cards;
@@ -1143,11 +1144,7 @@ function updateViewportCulling() {
     const cardWidth = Number(card.w) || 0;
     const cardHeight = Number(card.h) || 0;
     const onScreen = x < right && x + cardWidth > left && y < bottom && y + cardHeight > top;
-    const keep =
-      onScreen ||
-      state.selection.has(card.id) ||
-      state.editing?.id === card.id ||
-      (active && el.contains(active));
+    const keep = onScreen || state.editing?.id === card.id || (active && el.contains(active));
     const hidden = !keep;
     if (el.classList.contains("is-offscreen") !== hidden) {
       el.classList.toggle("is-offscreen", hidden);

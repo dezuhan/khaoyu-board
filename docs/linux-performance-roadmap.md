@@ -174,9 +174,10 @@ requested and applied GPU policy `always` except the GPU-off row.
   gesture to the 60–62 fps cap, including drag/drop with p90 17–18 ms. Pointer-move coalescing and
   temporary layer promotion remain optional follow-ups if a future profile shows frame gaps.
 - **Phase 4 — complete for the measured targets.** Boards with 80 or more cards hide cards that are
-  fully outside the viewport plus a 320 px margin using `is-offscreen` (`display: none`); selected,
-  edited and focused cards stay rendered. The heavy fixture moved from 37 fps idle and 51–60 fps
-  gestures to 60–62 fps in every scenario. Nodes remain in the DOM; true DOM virtualisation and
+  fully outside the viewport plus a 320 px margin using `is-offscreen` (`display: none`); edited and
+  focused cards stay rendered while selected off-screen cards keep their selection state. The heavy
+  fixture moved from 37 fps idle and 51–60 fps gestures to 60–62 fps in every scenario. Nodes remain
+  in the DOM; true DOM virtualisation and
   lazy media/connection culling are follow-ups if much larger boards regress. The mixed Home board
   produced one 53 ms drag-drop frame while its p90 stayed at 18 ms; drop-path tuning is a follow-up.
 - **Phase 5 — locally verified, publication pending.** Version 0.37.4, compact CHANGELOG, README and

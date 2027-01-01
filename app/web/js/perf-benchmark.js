@@ -127,16 +127,19 @@ function readWebglRenderer() {
 async function measureScenario(name, frames, update) {
   const longTasks = observeLongTasks();
   const intervals = [];
-  let last = await nextFrame();
-  for (let index = 0; index < frames; index += 1) {
-    update(index, frames);
-    const now = await nextFrame();
-    intervals.push(now - last);
-    last = now;
+  try {
+    let last = await nextFrame();
+    for (let index = 0; index < frames; index += 1) {
+      update(index, frames);
+      const now = await nextFrame();
+      intervals.push(now - last);
+      last = now;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { name, ...summarizeBenchmarkFrames(intervals, longTasks.summary()) };
+  } finally {
+    longTasks.stop();
   }
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  longTasks.stop();
-  return { name, ...summarizeBenchmarkFrames(intervals, longTasks.summary()) };
 }
 
 function resetView() {
